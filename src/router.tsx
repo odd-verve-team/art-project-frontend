@@ -14,13 +14,14 @@ import { ArtworkPage } from '@/pages/ArtworkPage';
 import { ArtistProfilePage } from '@/pages/ArtistProfilePage';
 import { SearchPage } from '@/pages/SearchPage';
 import { LoginPage } from '@/pages/LoginPage';
-import { AdminPage } from '@/pages/AdminPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProfileSettings } from '@/components/features/Profile/ProfileSettings';
 import { ProfileFavorites } from '@/components/features/Profile/ProfileFavorites';
 import { ProfileNotifications } from '@/components/features/Profile/ProfileNotifications';
 import { ProfileMyArts } from '@/components/features/Profile/ProfileMyArts';
 import { ProfileNewArt } from '@/components/features/Profile/ProfileNewArt';
+import { ProfileIndexRedirect } from '@/components/features/Profile/ProfileIndexRedirect';
+import { AdminModeration } from '@/components/features/Admin/AdminModeration';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -36,7 +37,6 @@ export const router = createBrowserRouter(
         <Route path="gallery/:id" element={<ArtworkPage />} />
         <Route path="artists/:id" element={<ArtistProfilePage />} />
         <Route path="search" element={<SearchPage />} />
-
         {/* Protected Profile & Admin Routes */}
         <Route
           path="profile"
@@ -46,10 +46,32 @@ export const router = createBrowserRouter(
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="settings" replace />} />
-          <Route path="settings" element={<ProfileSettings />} />
-          <Route path="favorites" element={<ProfileFavorites />} />
-          <Route path="notifications" element={<ProfileNotifications />} />
+          <Route index element={<ProfileIndexRedirect />} />
+
+          <Route
+            path="settings"
+            element={
+              <ProtectedRoute allowedRoles={['user', 'artist']}>
+                <ProfileSettings />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="favorites"
+            element={
+              <ProtectedRoute allowedRoles={['user', 'artist']}>
+                <ProfileFavorites />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="notifications"
+            element={
+              <ProtectedRoute allowedRoles={['user', 'artist']}>
+                <ProfileNotifications />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Artist Only Routes */}
           <Route
@@ -68,16 +90,21 @@ export const router = createBrowserRouter(
               </ProtectedRoute>
             }
           />
+
+          {/* Admin Only Route */}
+          <Route
+            path="admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminModeration />
+              </ProtectedRoute>
+            }
+          />
         </Route>
 
-        {/* Admin Route */}
         <Route
           path="admin"
-          element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <AdminPage />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/profile/admin" replace />}
         />
 
         {/* Fallback Route */}
