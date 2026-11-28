@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { cn } from '@/utils/cn';
 
 import { PROFILE_TABS } from '@/constants/navigation';
+import type { UserRole } from '@/types/user';
 
 import ArrowIcon from '@/assets/social-arrow-icon.svg';
 
@@ -33,9 +34,9 @@ export const ProfileNavigation = () => {
   const navigate = useNavigate();
 
   const user = useAuthStore((state) => state.user);
-  const isArtist = user?.role?.toLowerCase() === 'artist';
+  const role = user?.role?.toLowerCase() as UserRole | undefined;
 
-  const visibleTabs = PROFILE_TABS.filter((tab) => !tab.artistOnly || isArtist);
+  const visibleTabs = PROFILE_TABS.filter((tab) => role ? tab.allowedRoles.includes(role) : false);
   const activeTab = visibleTabs.find((tab) => pathname.startsWith(tab.href)) || visibleTabs[0];
 
   useEffect(() => {
@@ -71,6 +72,8 @@ export const ProfileNavigation = () => {
     navigate('/', { replace: true });
     logout();
   };
+
+  if (!visibleTabs.length) return null;
 
   return (
     <div
