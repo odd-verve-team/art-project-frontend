@@ -6,14 +6,26 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
 import { cn } from '@/utils/cn';
 import { handleAvatarError } from '@/utils/handleAvatarError';
+import {
+  formatE164Phone,
+  parseE164Phone,
+  sanitizePhoneDigits,
+} from '@/utils/phone';
 
-import type { Address, UserDetail, UserProfile } from '@/types/user';
-import type { ArtistProfile, SocialMedia } from '@/types/artist';
+import type { UserDetail, UserProfile } from '@/types/user';
+import type { ArtistProfile } from '@/types/artist';
 import type { ArtworkCategory } from '@/types/artwork';
 
-import { ADDRESS_FIELDS, ARTIST_TEXT_FIELDS, PERSONAL_FIELDS } from '@/constants/profile';
+import {
+  ADDRESS_FIELDS,
+  ARTIST_TEXT_FIELDS,
+  MAX_PHONE_LENGTH,
+  PERSONAL_FIELDS,
+  type PersonalFieldName,
+} from '@/constants/profile';
 import { DEFAULT_AVATAR, SOCIAL_LINKS_CONFIG } from '@/constants/common';
 import { CATEGORY_OPTIONS } from '@/constants/gallery';
+import { PhoneInputWithCode } from './PhoneInputWithCode';
 
 // #region Constants & Styles
 const TEXT_BASE = `
@@ -62,6 +74,9 @@ export const ProfileSettings = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [phoneState, setPhoneState] = useState(() =>
+    parseE164Phone(profile.phone_number),
+  );
 
   if (!user) return null;
 
@@ -71,12 +86,17 @@ export const ProfileSettings = () => {
 
   const { avatar_url: image } = profile;
 
-  const personalValues: Record<string, string | null> = {
+  const personalValues: Record<PersonalFieldName, string | null> = {
     first_name: profile.first_name,
     last_name: profile.last_name,
     email: user.email,
     phone_number: profile.phone_number,
   };
+
+  const formattedPhone = formatE164Phone(
+    phoneState.dialCode,
+    phoneState.nationalNumber,
+  );
 
   const artistProfile = isArtist ? (profile as ArtistProfile) : null;
 
@@ -246,6 +266,40 @@ export const ProfileSettings = () => {
                 {PERSONAL_FIELDS.map((input) => {
                   const value = personalValues[input.name];
                   const isEmail = input.name === 'email';
+                  const isPhone = input.name === 'phone_number';
+
+                  if (isPhone) {
+                    return (
+                      <div key={input.name} className="relative w-full">
+                        <input
+                          type="hidden"
+                          name="phone_number"
+                          value={formattedPhone}
+                        />
+                        <PhoneInputWithCode
+                          dialCode={phoneState.dialCode}
+                          nationalNumber={phoneState.nationalNumber}
+                          onDialCodeChange={(nextDialCode) =>
+                            setPhoneState((prev) => ({
+                              dialCode: nextDialCode,
+                              nationalNumber: sanitizePhoneDigits(
+                                prev.nationalNumber,
+                                MAX_PHONE_LENGTH - nextDialCode.length,
+                              ),
+                            }))
+                          }
+                          onNationalNumberChange={(nextNumber) =>
+                            setPhoneState((prev) => ({
+                              ...prev,
+                              nationalNumber: nextNumber,
+                            }))
+                          }
+                          placeholder={input.placeholder}
+                          disabled={input.disabled}
+                        />
+                      </div>
+                    );
+                  }
 
                   return (
                     <div key={input.name} className="relative w-full">
@@ -278,8 +332,7 @@ export const ProfileSettings = () => {
                 <span className={TEXT_BASE}>address</span>
                 <div className={BOX_CONTAINER_CLASS}>
                   {ADDRESS_FIELDS.map((field) => {
-                    const value =
-                      profile.address?.[field.name as keyof Address];
+                    const value = profile.address?.[field.name];
 
                     return (
                       <div
@@ -311,8 +364,7 @@ export const ProfileSettings = () => {
           {(isArtist || isArtistForm) && (
             <div className="flex flex-col gap-[24px] px-[8px] md:px-[24px] lg:px-0 lg:gap-[32px]">
               {ARTIST_TEXT_FIELDS.map((field) => {
-                const value =
-                  artistProfile?.[field.name as 'bio' | 'statement' | 'style'];
+                const value = artistProfile?.[field.name];
 
                 return (
                   <div key={field.name} className="flex flex-col gap-[12px]">
@@ -359,10 +411,7 @@ export const ProfileSettings = () => {
                 <span className={TEXT_BASE}>social</span>
                 <div className="flex flex-col gap-[24px]">
                   {SOCIAL_LINKS_CONFIG.map((social) => {
-                    const value =
-                      artistProfile?.social_media?.[
-                        social.key as keyof SocialMedia
-                      ];
+                    const value = artistProfile?.social_media?.[social.key];
 
                     return (
                       <div
