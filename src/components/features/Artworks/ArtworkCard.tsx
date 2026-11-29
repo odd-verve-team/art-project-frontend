@@ -62,13 +62,13 @@ export const ArtworkCard = ({ artwork }: { artwork: Artwork | ArtistArtworkMin }
 
       <div
         className={`
-          absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-primary/60 via-primary/50 to-primary/40 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out pointer-events-none
+          hidden lg:flex absolute inset-0 flex-col justify-end bg-gradient-to-t from-primary/60 via-primary/50 to-primary/40 opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-500 ease-in-out pointer-events-none
           p-[8px]
           md:p-[16px]
           lg:p-[24px]
         `}
       >
-        <div className="w-full flex items-center justify-between pointer-events-auto">
+        <div className="w-full flex items-center justify-between pointer-events-none [@media(hover:hover)]:group-hover:pointer-events-auto">
           <div className="flex items-center gap-[8px] bg-white p-[8px]">
             <img
               src={avatarUrl}

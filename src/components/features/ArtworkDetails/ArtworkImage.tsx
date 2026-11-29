@@ -89,8 +89,8 @@ export const ArtworkImage = ({ artwork, className = '' }: Props) => {
               src={isFavorite ? HeartActiveIcon : HeartIcon}
               alt="Add to favorite"
               className={`
-                transition-transform duration-300 ease-in-out hover:scale-110
-                ${isFavorite ? '' : 'invert opacity-40 transition-opacity hover:opacity-100'}
+                invert transition-transform duration-300 ease-in-out hover:scale-110
+                ${isFavorite ? 'opacity-100' : 'opacity-40 transition-opacity hover:opacity-100'}
               `}
             />
           </button>
