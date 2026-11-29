@@ -2,27 +2,49 @@ import { useState } from 'react';
 
 import { FOOTER_HOVER } from './footerConstants';
 
+// #region Constants & Styles
 const INPUT_CLASS = `
   w-full pb-[4px]
-  text-muted uppercase outline-none
-  bg-transparent border-b border-background/70 
+  text-background uppercase outline-none
+  bg-transparent border-b border-background/70
+  placeholder:text-muted
   focus:border-background transition-colors
 `;
+
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+// #endregion
 
 export const NewsletterForm = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubscribed, setIsSubscribed] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      setError('Please enter your name');
+      return;
+    }
+
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    setError(null);
     setName('');
     setEmail('');
-    console.log('Form submitted');
+    setIsSubscribed(true);
   };
 
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       className={`
         flex flex-col gap-[16px] w-full 
         lg:max-w-[570px] 
@@ -41,7 +63,11 @@ export const NewsletterForm = () => {
           value={name}
           placeholder="your name"
           className={INPUT_CLASS}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (error) setError(null);
+            if (isSubscribed) setIsSubscribed(false);
+          }}
           required
         />
         <input
@@ -49,12 +75,32 @@ export const NewsletterForm = () => {
           value={email}
           placeholder="your email"
           className={INPUT_CLASS}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (error) setError(null);
+            if (isSubscribed) setIsSubscribed(false);
+          }}
           required
         />
       </div>
 
+      {error && (
+        <p role="alert" className="text-red-400 text-[11px]/[16px] uppercase">
+          {error}
+        </p>
+      )}
+
+      {isSubscribed && (
+        <p
+          role="status"
+          className="text-background text-[11px]/[16px] uppercase tracking-[1px]"
+        >
+          Thank you for subscribing
+        </p>
+      )}
+
       <button
+        type="submit"
         className={`
           w-full py-[12px] mt-[16px] 
           lg:w-auto lg:self-end lg:px-[22px] lg:py-[5px] lg:mt-0

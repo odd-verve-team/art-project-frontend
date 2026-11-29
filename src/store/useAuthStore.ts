@@ -62,8 +62,8 @@ export const useAuthStore = create<AuthState & AuthActions>()(
       logout: async () => {
         try {
           await authApi.logout();
-        } catch (error) {
-          console.error('Logout failed', error);
+        } catch {
+          // Ignore logout request failure and clear local session
         } finally {
           set(initialState);
         }
