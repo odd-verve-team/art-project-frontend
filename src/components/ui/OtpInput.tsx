@@ -33,7 +33,7 @@ export const OtpInput = ({ value, onChange }: OtpInputProps) => {
     e: React.ChangeEvent<HTMLInputElement>,
     index: number,
   ) => {
-    const char = e.target.value;
+    const char = e.target.value.slice(-1);
 
     if (!/^[0-9]*$/.test(char)) return;
 
@@ -55,8 +55,22 @@ export const OtpInput = ({ value, onChange }: OtpInputProps) => {
     }
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pastedDigits = e.clipboardData
+      .getData('text')
+      .replace(/\D/g, '')
+      .slice(0, 6);
+
+    if (!pastedDigits) return;
+
+    e.preventDefault();
+    onChange(pastedDigits);
+    const focusIndex = Math.min(pastedDigits.length, 5);
+    inputRefs.current[focusIndex]?.focus();
+  };
+
   return (
-    <div className="flex justify-center gap-[16px]">
+    <div className="flex justify-center gap-[10px] md:gap-[14px]">
       {otpArray.map((char, index) => (
         <input
           key={index}
@@ -70,7 +84,13 @@ export const OtpInput = ({ value, onChange }: OtpInputProps) => {
           onClick={() => handleClick(index)}
           onChange={(e) => handleChange(e, index)}
           onKeyDown={(e) => handleKeyDown(e, index)}
-          className="w-10 h-10 border border-black text-center text-xl focus:outline-none bg-transparent"
+          onPaste={handlePaste}
+          className={`
+            w-[42px] h-[42px] md:w-[48px] md:h-[48px]
+            border border-primary text-center text-primary
+            text-[18px] md:text-[20px] font-[500]
+            bg-transparent outline-none focus:border-primary/50 transition-colors
+          `}
         />
       ))}
     </div>

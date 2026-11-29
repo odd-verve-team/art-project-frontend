@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
-import { authApi } from "@/services/api";
-import { useAuthStore } from "@/store/useAuthStore";
+import { authApi } from '@/services/api';
+import { useAuthStore } from '@/store/useAuthStore';
 
-import { OtpInput } from "@/components/ui/OtpInput";
-import { BackButton } from "@/components/ui/BackButton";
+import { OtpInput } from '@/components/ui/OtpInput';
+import { BackButton } from '@/components/ui/BackButton';
 
 type Step = 'email' | 'code';
 
@@ -22,16 +22,30 @@ export const LoginPage = () => {
   const location = useLocation();
   const from = location.state?.from || '/profile';
 
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (error) setError(null);
+    setEmail(e.target.value);
+  };
+
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) return;
+
     setIsLoading(true);
+    setError(null);
 
     try {
-      await authApi.sendCode({ email });
+      await authApi.sendCode({ email: trimmedEmail });
+      setEmail(trimmedEmail);
       setStep('code');
       setTimer(60);
-    } catch (error) {
-      console.error('Failed to send verification code:', error);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Failed to send verification code';
+      setError(message);
     } finally {
       setIsLoading(false);
     }
@@ -39,13 +53,18 @@ export const LoginPage = () => {
 
   const handleResendCode = async () => {
     setIsLoading(true);
+    setError(null);
     setCode('');
 
     try {
       await authApi.sendCode({ email });
       setTimer(60);
-    } catch (error) {
-      console.error('Failed to resend verification code:', error);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Failed to resend verification code';
+      setError(message);
     } finally {
       setIsLoading(false);
     }
@@ -55,14 +74,16 @@ export const LoginPage = () => {
     if (error) setError(null);
     setCode(newCode);
 
-    if (newCode.length === 6) {
+    if (/^\d{6}$/.test(newCode)) {
       setIsLoading(true);
       try {
-        const { tokens, user } = await authApi.verifyCode({ email, code: newCode });
+        const { tokens, user } = await authApi.verifyCode({
+          email,
+          code: newCode,
+        });
         setTokens(tokens, user);
         navigate(from, { replace: true });
-      } catch (error) {
-        console.error('Authentication failed (invalid code):', error);
+      } catch {
         setError('Incorrect code, please try again');
         setCode('');
       } finally {
@@ -73,6 +94,8 @@ export const LoginPage = () => {
 
   const handleBack = () => {
     if (step === 'code') {
+      setError(null);
+      setCode('');
       setStep('email');
     } else {
       navigate(-1);
@@ -92,90 +115,103 @@ export const LoginPage = () => {
   return (
     <div
       className={`
-        flex flex-col justify-center
-        items-center h-[100vh] px-global
+        relative flex flex-col justify-center items-center
+        min-h-dvh py-[72px] px-global
       `}
     >
       <BackButton
         onClick={handleBack}
         className="absolute top-[32px] left-global w-[16px] h-[16px] md:w-[24px] md:h-[24px]"
       />
-      <h2
-        className={`
-          flex flex-col items-center gap-[25px] mb-[132px]
-          text-primary text-[52px]/[70px] font-[700]
+
+      <div className="w-full max-w-[400px] md:max-w-[440px] mx-auto flex flex-col items-center">
+        <h2
+          className={`
+            flex flex-col items-center text-center text-primary font-[700]
+            gap-[16px] mb-[56px] text-[44px]/[52px]
+            md:gap-[20px] md:mb-[72px] md:text-[52px]/[64px]
+            lg:mb-[88px] lg:text-[60px]/[72px]
           `}
-      >
-        <span>LOG IN</span>
-        <span>or</span>
-        <span>SIGN UP</span>
-      </h2>
-
-      {step === 'email' && (
-        <form
-          className="w-full flex flex-col gap-[32px]"
-          onSubmit={handleSubmit}
         >
-          <input
-            type="email"
-            name="email"
-            placeholder="enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={`
-              w-full pb-[2px] border-b border-primary outline-none
-              text-primary text-[20px] font-[400] uppercase 
-              placeholder:text-border focus:border-primary/50
-              transition-colors duration-300
-            `}
-          />
-          <button
-            type="submit"
-            className={`
-              text-background text-[16px]/[24px] tracking-[1px] uppercase
-              bg-primary py-[10px] cursor-pointer outline-none
-              transition-opacity duration-500 ease-in-out hover:opacity-70 focus:opacity-70
-              disabled:opacity-70 disabled:cursor-not-allowed
-            `}
-            disabled={!email || isLoading}
+          <span>LOG IN</span>
+          <span>or</span>
+          <span>SIGN UP</span>
+        </h2>
+
+        {step === 'email' && (
+          <form
+            className="w-full flex flex-col gap-[24px] md:gap-[32px]"
+            onSubmit={handleSubmit}
           >
-            {isLoading ? 'sending...' : 'done'}
-          </button>
-        </form>
-      )}
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder="enter your email"
+              value={email}
+              onChange={handleEmailChange}
+              className={`
+                w-full pb-[4px] border-b border-primary outline-none
+                text-primary text-[16px] md:text-[20px] font-[400] uppercase
+                placeholder:text-border focus:border-primary/50
+                transition-colors duration-300
+              `}
+            />
 
-      {step === 'code' && (
-        <div className="flex flex-col w-full">
-          <p className="mb-[16px] text-primary text-[20px] font-[400] uppercase text-center">
-            enter code from email
-          </p>
-
-          <OtpInput value={code} onChange={handleCodeChange} />
-
-          <div className="mt-[6px] h-[24px] flex items-center justify-center">
             {error && (
               <p className="text-red-500 text-[12px] lowercase font-[500] tracking-[1px] text-center">
                 {error}
               </p>
             )}
-          </div>
 
-          <button
-            type="button"
-            onClick={handleResendCode}
-            className={`
-              uppercase text-center cursor-pointer
-              text-border text-[12px] tracking-[1px] font-[500]
-              transition-colors duration-500 ease-in-out
-              hover:text-primary
-              disabled:cursor-not-allowed disabled:hover:text-border
-            `}
-            disabled={timer > 0 || isLoading}
-          >
-            {timer > 0 ? `resend the code (${timer}s)` : 'resend the code'}
-          </button>
-        </div>
-      )}
+            <button
+              type="submit"
+              className={`
+                text-background text-[16px]/[24px] tracking-[1px] uppercase
+                bg-primary py-[10px] cursor-pointer outline-none
+                transition-opacity duration-500 ease-in-out hover:opacity-70 focus:opacity-70
+                disabled:opacity-70 disabled:cursor-not-allowed
+              `}
+              disabled={!email.trim() || isLoading}
+            >
+              {isLoading ? 'sending...' : 'done'}
+            </button>
+          </form>
+        )}
+
+        {step === 'code' && (
+          <div className="flex flex-col w-full">
+            <p className="mb-[16px] text-primary text-[16px] md:text-[20px] font-[400] uppercase text-center">
+              enter code from email
+            </p>
+
+            <OtpInput value={code} onChange={handleCodeChange} />
+
+            <div className="mt-[6px] min-h-[24px] flex items-center justify-center">
+              {error && (
+                <p className="text-red-500 text-[12px] lowercase font-[500] tracking-[1px] text-center">
+                  {error}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResendCode}
+              className={`
+                uppercase text-center cursor-pointer
+                text-border text-[12px] tracking-[1px] font-[500]
+                transition-colors duration-500 ease-in-out
+                hover:text-primary
+                disabled:cursor-not-allowed disabled:hover:text-border
+              `}
+              disabled={timer > 0 || isLoading}
+            >
+              {timer > 0 ? `resend the code (${timer}s)` : 'resend the code'}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
