@@ -106,8 +106,10 @@ export const router = createBrowserRouter(
           path="admin"
           element={<Navigate to="/profile/admin" replace />}
         />
+      </Route>
 
-        {/* Fallback Route */}
+      {/* Fallback Route */}
+      <Route element={<MainLayout hideFooter />}>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </>,
