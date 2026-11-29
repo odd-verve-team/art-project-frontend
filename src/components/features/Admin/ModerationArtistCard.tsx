@@ -52,7 +52,7 @@ const META_ROW_VALUE = `
 `;
 
 const getSocialUsername = (url: string) => {
-  const cleanUrl = url.split('?')[0].replace(/\/\$/, '');
+  const cleanUrl = url.split('?')[0].replace(/\/+$/, '');
   const username = cleanUrl.split('/').pop() || '';
   return username ? `@${username}` : url;
 };
