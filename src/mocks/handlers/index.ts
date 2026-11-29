@@ -3,6 +3,7 @@ import { artworksHandlers } from './artworks';
 import { artistsHandlers } from './artists';
 import { favoritesHandlers } from './favorites';
 import { notificationsHandlers } from './notifications';
+import { moderationHandlers } from './moderation';
 
 export const handlers = [
   ...authHandlers,
@@ -10,4 +11,5 @@ export const handlers = [
   ...artistsHandlers,
   ...favoritesHandlers,
   ...notificationsHandlers,
+  ...moderationHandlers,
 ];

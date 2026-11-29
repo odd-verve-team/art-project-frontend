@@ -5,6 +5,7 @@ import {
   MOCK_ARTISTS_DETAILS,
 } from '../data/artistsData';
 import { MOCK_PROFILE_ARTWORKS } from '../data/profileData';
+import { addArtworkToModerationQueue } from '../data/moderationData';
 import type { Artwork } from '@/types/artwork';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
@@ -97,6 +98,7 @@ export const artistsHandlers = [
     }
 
     artistArtworks.unshift(newArt);
+    addArtworkToModerationQueue(newArt);
     return HttpResponse.json(newArt, { status: 201 });
   }),
 

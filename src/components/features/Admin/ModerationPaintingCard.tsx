@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import type { Artwork } from '@/types/artwork';
+import type { ModerationDecision } from '@/types/moderation';
 import { CATEGORY_OPTIONS, MEDIUM_OPTIONS } from '@/constants/gallery';
 
 import { cn } from '@/utils/cn';
@@ -17,8 +18,9 @@ import ArrowIcon from '@/assets/social-arrow-icon.svg';
 interface ModerationPaintingCardProps {
   artwork: Artwork;
   isOpen: boolean;
+  isSubmitting?: boolean;
   onToggle: () => void;
-  onModerate: (id: number, status: 'approved' | 'rejected') => void;
+  onModerate: (id: number, status: ModerationDecision) => void;
 }
 
 // #region Constants & Styles
@@ -46,6 +48,7 @@ const META_ROW_VALUE = `
 export const ModerationPaintingCard = ({
   artwork,
   isOpen,
+  isSubmitting = false,
   onToggle,
   onModerate,
 }: ModerationPaintingCardProps) => {
@@ -211,20 +214,26 @@ export const ModerationPaintingCard = ({
                     <div className="mt-[20px] grid grid-cols-2 gap-[12px] lg:mt-[24px] lg:flex lg:justify-end lg:gap-[16px]">
                       <button
                         type="button"
+                        disabled={isSubmitting}
                         onClick={() => onModerate(artwork.id, 'rejected')}
                         className={cn(
                           ACTION_BUTTON_BASE,
                           'bg-background text-primary',
+                          isSubmitting &&
+                            'opacity-70 cursor-not-allowed hover:opacity-70',
                         )}
                       >
                         REJECT
                       </button>
                       <button
                         type="button"
+                        disabled={isSubmitting}
                         onClick={() => onModerate(artwork.id, 'approved')}
                         className={cn(
                           ACTION_BUTTON_BASE,
                           'bg-primary text-background',
+                          isSubmitting &&
+                            'opacity-70 cursor-not-allowed hover:opacity-70',
                         )}
                       >
                         APPROVE

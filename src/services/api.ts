@@ -5,8 +5,30 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 import type { UserProfile } from '@/types/user';
 import type { ArtistDetail, ArtistProfile } from '@/types/artist';
-import type { ArtistArtworkListItem, Artwork, ArtworkDetail, ArtworkSort, ArtworksResponse, FavoriteItem, FavoritesResponse } from '@/types/artwork';
-import type { AuthCodeRequest, AuthVerifyRequest, AuthResponse, RefreshResponse, RefreshRequest } from '@/types/auth';
+import type {
+  ArtistArtworkListItem,
+  Artwork,
+  ArtworkDetail,
+  ArtworkSort,
+  ArtworksResponse,
+  FavoriteItem,
+  FavoritesResponse,
+} from '@/types/artwork';
+import type {
+  AuthCodeRequest,
+  AuthVerifyRequest,
+  AuthResponse,
+  RefreshResponse,
+  RefreshRequest,
+} from '@/types/auth';
+import type {
+  GetModerationParams,
+  ModerationArtistDecisionResponse,
+  ModerationArtistsResponse,
+  ModerationArtworkDecisionResponse,
+  ModerationArtworksResponse,
+  ModerationDecisionRequest,
+} from '@/types/moderation';
 
 import { normalizeApiError } from '@/utils/apiErrors';
 import {
@@ -59,7 +81,6 @@ api.interceptors.response.use(
       originalRequest &&
       !originalRequest._retry
     ) {
-
       if (getIsRefreshing()) {
         return new Promise<string>((resolve, reject) => {
           addToQueue(resolve, reject);
@@ -145,7 +166,6 @@ export const authApi = {
     await api.post('/users/logout/');
   },
 };
-
 
 export const profileApi = {
   getProfile: async (): Promise<UserProfile> => {
@@ -237,5 +257,42 @@ export const notificationsApi = {
 
   becomeArtist: async (): Promise<void> => {
     await api.post('/notifications/become-artist/');
+  },
+};
+
+export const moderationApi = {
+  getArtworks: async (
+    params?: GetModerationParams,
+  ): Promise<ModerationArtworksResponse> => {
+    const response = await api.get('/moderation/artworks/', { params });
+    return response.data;
+  },
+
+  moderateArtwork: async (
+    id: number,
+    data: ModerationDecisionRequest,
+  ): Promise<ModerationArtworkDecisionResponse> => {
+    const response = await api.patch(`/moderation/artworks/${id}/`, data);
+    return response.data;
+  },
+
+  getArtistApplications: async (
+    params?: GetModerationParams,
+  ): Promise<ModerationArtistsResponse> => {
+    const response = await api.get('/moderation/artist-applications/', {
+      params,
+    });
+    return response.data;
+  },
+
+  moderateArtistApplication: async (
+    id: number,
+    data: ModerationDecisionRequest,
+  ): Promise<ModerationArtistDecisionResponse> => {
+    const response = await api.patch(
+      `/moderation/artist-applications/${id}/`,
+      data,
+    );
+    return response.data;
   },
 };

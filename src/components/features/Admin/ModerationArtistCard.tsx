@@ -1,6 +1,7 @@
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
-import type { ArtistApplication } from '@/types/moderation';
+import type { ArtistApplication, ModerationDecision } from '@/types/moderation';
 import type { Address } from '@/types/user';
 import { DEFAULT_AVATAR, SOCIAL_LINKS_CONFIG } from '@/constants/common';
 import { CATEGORY_OPTIONS } from '@/constants/gallery';
@@ -18,8 +19,9 @@ import ArrowIcon from '@/assets/social-arrow-icon.svg';
 interface ModerationArtistCardProps {
   artist: ArtistApplication;
   isOpen: boolean;
+  isSubmitting?: boolean;
   onToggle: () => void;
-  onModerate: (id: number, status: 'approved' | 'rejected') => void;
+  onModerate: (id: number, status: ModerationDecision) => void;
 }
 
 // #region Constants & Styles
@@ -49,7 +51,7 @@ const META_ROW_VALUE = `
 `;
 
 const getSocialUsername = (url: string) => {
-  const cleanUrl = url.split('?')[0].replace(/\/$/, '');
+  const cleanUrl = url.split('?')[0].replace(/\/\$/, '');
   const username = cleanUrl.split('/').pop() || '';
   return username ? `@${username}` : url;
 };
@@ -58,6 +60,7 @@ const getSocialUsername = (url: string) => {
 export const ModerationArtistCard = ({
   artist,
   isOpen,
+  isSubmitting = false,
   onToggle,
   onModerate,
 }: ModerationArtistCardProps) => {
@@ -153,11 +156,28 @@ export const ModerationArtistCard = ({
                 </div>
 
                 <div className="mt-[14px] flex-1 min-w-0 lg:mt-0">
-                  <div className="flex items-center gap-[8px]">
-                    <span className={META_ROW_LABEL}>SUBMITTED AT</span>
-                    <span className={META_ROW_VALUE}>
-                      {formatSlashDateTime(artist.created_at)}
-                    </span>
+                  <div className="flex flex-col gap-[4px] md:flex-row md:items-center md:justify-between md:gap-[16px]">
+                    <div className="flex items-center gap-[8px]">
+                      <span className={META_ROW_LABEL}>SUBMITTED AT</span>
+                      <span className={META_ROW_VALUE}>
+                        {formatSlashDateTime(artist.created_at)}
+                      </span>
+                    </div>
+
+                    {artist.application_status === 'approved' && (
+                      <div className="flex items-center gap-[8px]">
+                        <span className={META_ROW_LABEL}>PROFILE</span>
+                        <Link
+                          to={`/artists/${artist.id}`}
+                          className={cn(
+                            META_ROW_VALUE,
+                            'underline underline-offset-[3px] hover:opacity-70 transition-opacity',
+                          )}
+                        >
+                          {fullName}
+                        </Link>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-[16px] flex flex-col gap-[14px] lg:mt-[20px] lg:gap-[18px]">
@@ -288,20 +308,26 @@ export const ModerationArtistCard = ({
                     <div className="mt-[20px] grid grid-cols-2 gap-[12px] lg:mt-[24px] lg:flex lg:justify-end lg:gap-[16px]">
                       <button
                         type="button"
+                        disabled={isSubmitting}
                         onClick={() => onModerate(artist.id, 'rejected')}
                         className={cn(
                           ACTION_BUTTON_BASE,
                           'bg-background text-primary',
+                          isSubmitting &&
+                            'opacity-70 cursor-not-allowed hover:opacity-70',
                         )}
                       >
                         REJECT
                       </button>
                       <button
                         type="button"
+                        disabled={isSubmitting}
                         onClick={() => onModerate(artist.id, 'approved')}
                         className={cn(
                           ACTION_BUTTON_BASE,
                           'bg-primary text-background',
+                          isSubmitting &&
+                            'opacity-70 cursor-not-allowed hover:opacity-70',
                         )}
                       >
                         APPROVE
