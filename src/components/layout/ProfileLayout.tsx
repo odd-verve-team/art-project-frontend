@@ -5,6 +5,7 @@ import { useProfileStore } from '@/store/useProfileStore';
 
 import { ProfileNavigation } from '@/components/features/Profile/ProfileNavigation';
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 import { DEFAULT_AVATAR } from '@/constants/common';
 import { cn } from '@/utils/cn';
@@ -30,6 +31,8 @@ export const ProfileLayout = () => {
 
   const profile = useProfileStore((state) => state.profile);
   const isLoading = useProfileStore((state) => state.isLoading);
+  const error = useProfileStore((state) => state.error);
+  const fetchProfile = useProfileStore((state) => state.fetchProfile);
 
   const firstName = profile?.first_name || 'User';
   const lastName = profile?.last_name || 'Name';
@@ -113,10 +116,19 @@ export const ProfileLayout = () => {
         >
           <ProfileNavigation />
           {isLoading && !profile ? (
-            <Loader text='Loading profile...'/>
+            <Loader text="Loading profile..." />
+          ) : error && !profile ? (
+            <ErrorMessage
+              compact
+              title="Failed to load profile"
+              message={error}
+              onRetry={() => void fetchProfile()}
+            />
+          ) : !profile ? (
+            <Loader text="Loading profile..." />
           ) : (
             <Outlet context={{ user, profile }} />
-          )} 
+          )}
         </div>
       </main>
     </div>

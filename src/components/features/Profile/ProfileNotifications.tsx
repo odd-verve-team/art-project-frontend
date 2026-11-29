@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useNotificationsStore } from '@/store/useNotificationsStore';
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 import ArrowIcon from '@/assets/social-arrow-icon.svg';
 import { formatDate } from '@/utils/formatDate';
@@ -34,6 +35,7 @@ export const ProfileNotifications = () => {
   const fetchNotifications = useNotificationsStore((state => state.fetchNotifications));
   const notifications = useNotificationsStore((state => state.notifications));
   const isLoading = useNotificationsStore((state) => state.isLoading);
+  const error = useNotificationsStore((state) => state.error);
 
   const toggleNotification = (index: number) => {
     setExpandedIndex((prev) => (prev === index ? null : index));
@@ -50,6 +52,15 @@ export const ProfileNotifications = () => {
       <div className="min-h-[100px] flex justify-center items-center">
         <Loader text="Loading notifications..." compact />
       </div>
+    );
+  } else if (error && notifications.length === 0) {
+    content = (
+      <ErrorMessage
+        compact
+        title="Failed to load notifications"
+        message={error}
+        onRetry={() => void fetchNotifications()}
+      />
     );
   } else if (notifications.length === 0) {
     content = (

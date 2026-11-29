@@ -13,6 +13,7 @@ import { ArtworkAuthorInfo } from '@/components/features/ArtworkDetails/ArtworkA
 
 import { Loader } from '@/components/ui/Loader';
 import { BackButton } from '@/components/ui/BackButton';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 export const ArtworkPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -50,7 +51,15 @@ export const ArtworkPage = () => {
   }
 
   if (error || !currentArtwork) {
-    return <p>{error || 'Artwork not found'}</p>;
+    return (
+      <ErrorMessage
+        title="Unable to load artwork"
+        message={error || 'The artwork you are looking for could not be found.'}
+        onRetry={id ? () => void fetchArtworkById(Number(id)) : undefined}
+        actionLabel="Back to Gallery"
+        actionTo="/gallery"
+      />
+    );
   }
 
   const { title, status } = currentArtwork;

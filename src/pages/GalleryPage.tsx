@@ -3,9 +3,11 @@ import { useGalleryFetch } from '@/hooks/useGalleryFetch';
 import { ArtworkGrid } from '@/components/features/Artworks/ArtworkGrid';
 import { GalleryToolbar } from '@/components/features/Gallery/GalleryToolbar';
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 export const GalleryPage = () => {
-  const { galleryArtworks, meta, isLoading, loadMore } = useGalleryFetch();
+  const { galleryArtworks, meta, isLoading, error, loadMore, retry } =
+    useGalleryFetch();
 
   const isInitialLoading = isLoading && galleryArtworks.length === 0;
 
@@ -42,8 +44,25 @@ export const GalleryPage = () => {
             >
               {isInitialLoading ? (
                 <Loader text="Loading artworks..." />
+              ) : error && galleryArtworks.length === 0 ? (
+                <ErrorMessage
+                  compact
+                  title="Failed to load artworks"
+                  message={error}
+                  onRetry={retry}
+                />
               ) : galleryArtworks.length > 0 ? (
-                <ArtworkGrid artworks={galleryArtworks} />
+                <>
+                  {error && (
+                    <p
+                      role="alert"
+                      className="mb-[16px] text-red-500 text-[12px] uppercase font-[500] tracking-[1px] text-center"
+                    >
+                      {error}
+                    </p>
+                  )}
+                  <ArtworkGrid artworks={galleryArtworks} />
+                </>
               ) : (
                 <div className="flex flex-col items-center justify-center py-[80px] md:py-[120px] text-center text-primary select-none">
                   <span className="text-[20px] md:text-[28px] font-[200] uppercase tracking-[1px]">

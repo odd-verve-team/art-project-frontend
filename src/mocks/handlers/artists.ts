@@ -6,6 +6,7 @@ import {
 } from '../data/artistsData';
 import { MOCK_PROFILE_ARTWORKS } from '../data/profileData';
 import { addArtworkToModerationQueue } from '../data/moderationData';
+import { getMockErrorStatus } from '../utils/mockError';
 import type { Artwork } from '@/types/artwork';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
@@ -13,7 +14,15 @@ const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 let artistArtworks = [...MOCK_PROFILE_ARTWORKS];
 
 export const artistsHandlers = [
-  http.get(`${baseURL}/users/profile/`, async () => {
+  http.get(`${baseURL}/users/profile/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(300);
     return HttpResponse.json(mockUserProfile, { status: 200 });
   }),
@@ -25,7 +34,15 @@ export const artistsHandlers = [
     return HttpResponse.json(updated, { status: 200 });
   }),
 
-  http.get(`${baseURL}/artists/profile/`, async () => {
+  http.get(`${baseURL}/artists/profile/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(300);
     const artistInfo = MOCK_ARTISTS_DETAILS[10];
     return HttpResponse.json(
@@ -57,7 +74,15 @@ export const artistsHandlers = [
     return HttpResponse.json(updated, { status: 200 });
   }),
 
-  http.get(`${baseURL}/artists/artworks/`, async () => {
+  http.get(`${baseURL}/artists/artworks/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(300);
     return HttpResponse.json(artistArtworks, { status: 200 });
   }),
@@ -112,7 +137,15 @@ export const artistsHandlers = [
     );
   }),
 
-  http.get(`${baseURL}/artists/:id/`, async ({ params }) => {
+  http.get(`${baseURL}/artists/:id/`, async ({ params, request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(350);
     const id = Number(params.id);
     const artist = MOCK_ARTISTS_DETAILS[id];

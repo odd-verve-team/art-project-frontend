@@ -1,12 +1,21 @@
 import { http, HttpResponse, delay } from 'msw';
 import { MOCK_ARTWORKS } from '../data/artworksData';
 import { MOCK_ARTISTS_DETAILS } from '../data/artistsData';
+import { getMockErrorStatus } from '../utils/mockError';
 import type { ArtworksResponse, ArtworkDetail } from '@/types/artwork';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
 export const artworksHandlers = [
   http.get(`${baseURL}/artworks/search/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(300);
     const url = new URL(request.url);
     const query = url.searchParams.get('text')?.trim().toLowerCase() || '';
@@ -27,7 +36,15 @@ export const artworksHandlers = [
     return HttpResponse.json(filtered, { status: 200 });
   }),
 
-  http.get(`${baseURL}/artworks/:id/`, async ({ params }) => {
+  http.get(`${baseURL}/artworks/:id/`, async ({ params, request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(250);
     const id = Number(params.id);
     const artwork = MOCK_ARTWORKS.find((item) => item.id === id);
@@ -61,6 +78,14 @@ export const artworksHandlers = [
   }),
 
   http.get(`${baseURL}/artworks/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(350);
     const url = new URL(request.url);
 

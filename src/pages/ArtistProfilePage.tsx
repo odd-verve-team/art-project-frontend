@@ -14,6 +14,7 @@ import { ArtistStatement } from '@/components/features/ArtistProfile/ArtistState
 import { ArtistArtworks } from '@/components/features/ArtistProfile/ArtistArtworks';
 import { BackButton } from '@/components/ui/BackButton';
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 export const ArtistProfilePage = () => {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +22,7 @@ export const ArtistProfilePage = () => {
   const [artist, setArtist] = useState<ArtistDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const artistId = Number(id);
   const isValidId = Boolean(id) && !Number.isNaN(artistId) && artistId > 0;
@@ -38,10 +40,12 @@ export const ArtistProfilePage = () => {
         if (!isCancelled) {
           setArtist(response);
         }
-      } catch {
+      } catch (err) {
         if (!isCancelled) {
           setArtist(null);
-          setError('Failed to load artist profile');
+          const message =
+            err instanceof Error ? err.message : 'Failed to load artist profile';
+          setError(message);
         }
       } finally {
         if (!isCancelled) {
@@ -55,16 +59,16 @@ export const ArtistProfilePage = () => {
     return () => {
       isCancelled = true;
     };
-  }, [artistId, isValidId]);
+  }, [artistId, isValidId, retryCount]);
 
   if (!isValidId) {
     return (
-      <div className="px-global min-h-[calc(100svh-var(--header-height))] flex flex-col items-center justify-center text-center gap-[24px]">
-        <p className="text-[20px] md:text-[28px] font-[200] uppercase tracking-[1px] text-primary">
-          Invalid artist ID
-        </p>
-        <BackButton className="w-[36px] h-[36px] p-[8px] md:w-[48px] md:h-[48px] md:p-[12px]" />
-      </div>
+      <ErrorMessage
+        title="Invalid artist ID"
+        message="Please check the artist link and try again."
+        actionLabel="Back to Gallery"
+        actionTo="/gallery"
+      />
     );
   }
 
@@ -78,12 +82,13 @@ export const ArtistProfilePage = () => {
 
   if (error || !artist) {
     return (
-      <div className="px-global min-h-[calc(100svh-var(--header-height))] flex flex-col items-center justify-center text-center gap-[24px]">
-        <p className="text-[20px] md:text-[28px] font-[200] uppercase tracking-[1px] text-primary">
-          {error || 'Artist not found'}
-        </p>
-        <BackButton className="w-[36px] h-[36px] p-[8px] md:w-[48px] md:h-[48px] md:p-[12px]" />
-      </div>
+      <ErrorMessage
+        title="Unable to load artist"
+        message={error || 'Artist not found'}
+        onRetry={() => setRetryCount((prev) => prev + 1)}
+        actionLabel="Back to Gallery"
+        actionTo="/gallery"
+      />
     );
   }
 

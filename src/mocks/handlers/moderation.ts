@@ -6,6 +6,7 @@ import {
   MOCK_MODERATION_ARTISTS,
   MOCK_MODERATION_ARTWORKS,
 } from '../data/moderationData';
+import { getMockErrorStatus } from '../utils/mockError';
 
 import type {
   ArtistApplication,
@@ -19,19 +20,6 @@ import type {
 import type { Artwork } from '@/types/artwork';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
-
-const getMockErrorStatus = (request: Request): number | null => {
-  const requestError = new URL(request.url).searchParams.get('mock_error');
-  const pageError =
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('mock_error')
-      : null;
-
-  const rawError = requestError || pageError;
-  if (!rawError) return null;
-
-  return Number(rawError) || 500;
-};
 
 const getArtworkCounts = (items: Artwork[]): ModerationCounts => ({
   all: items.length,

@@ -1,5 +1,6 @@
 import { http, HttpResponse, delay } from 'msw';
 import { MOCK_ARTWORKS } from '../data/artworksData';
+import { getMockErrorStatus } from '../utils/mockError';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -7,6 +8,14 @@ const favoriteArtworkIds = new Set<number>([1, 3]);
 
 export const favoritesHandlers = [
   http.get(`${baseURL}/favorites/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(250);
     const url = new URL(request.url);
     const asPaginated = url.searchParams.get('paginated') === 'true';
@@ -37,6 +46,14 @@ export const favoritesHandlers = [
   }),
 
   http.post(`${baseURL}/favorites/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(200);
     const body = (await request.json()) as { artwork?: number };
 
@@ -54,7 +71,15 @@ export const favoritesHandlers = [
     );
   }),
 
-  http.delete(`${baseURL}/favorites/:id/`, async ({ params }) => {
+  http.delete(`${baseURL}/favorites/:id/`, async ({ params, request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(200);
     const id = Number(params.id);
     favoriteArtworkIds.delete(id);
