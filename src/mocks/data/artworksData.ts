@@ -222,7 +222,7 @@ export const MOCK_ARTWORKS: Artwork[] = [
     },
     description: 'Romantic still life study bathed in amber sunset glow.',
     category: 'still_life',
-    status: 'approved',
+    status: 'sold',
     is_featured: false,
     created_at: '2026-05-18T11:20:00Z',
     year: 2023,
