@@ -52,7 +52,7 @@ export const ProfileLayout = () => {
       >
         <h2
           className={`
-            text-[52px] md:text-[80px] lg:text-[110px] xl:text-[140px]
+            text-[min(11vw,52px)] md:text-[80px] lg:text-[110px] xl:text-[140px]
             font-[700] uppercase text-center whitespace-nowrap
           `}
         >

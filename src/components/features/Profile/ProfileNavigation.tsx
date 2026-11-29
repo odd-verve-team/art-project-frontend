@@ -65,6 +65,14 @@ export const ProfileNavigation = () => {
 
   const toggleMenu = () => setIsOpen((prev) => !prev);
   const closeMenu = () => setIsOpen(false);
+  const handleTabClick = (href: string, shouldCloseMenu = false) => {
+    if (shouldCloseMenu) {
+      closeMenu();
+    }
+    if (pathname === href) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const logout = useAuthStore((state) => state.logout);
   const handleLogout = () => {
@@ -132,7 +140,7 @@ export const ProfileNavigation = () => {
                     <Link
                       key={tab.name}
                       to={tab.href}
-                      onClick={closeMenu}
+                      onClick={() => handleTabClick(tab.href, true)}
                       className={cn(
                         TAB_LINK_BASE,
                         isActive && 'underline underline-offset-[4px]',
@@ -162,6 +170,7 @@ export const ProfileNavigation = () => {
             <Link
               key={tab.name}
               to={tab.href}
+              onClick={() => handleTabClick(tab.href)}
               className={cn(
                 TAB_LINK_BASE,
                 isActive && 'underline underline-offset-[4px]',
