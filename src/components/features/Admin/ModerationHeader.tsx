@@ -7,7 +7,7 @@ interface ModerationHeaderProps {
   activeTab: ModerationTab;
   onTabChange: (tab: ModerationTab) => void;
   counts: Record<ModerationTab, number>;
-  lastUpdatedAt: string;
+  lastUpdatedAt: string | null;
 }
 
 // #region Constants & Styles
@@ -49,7 +49,8 @@ export const ModerationHeader = ({
         </div>
 
         <p className="mt-[10px] text-[10px]/[14px] uppercase tracking-[1px] text-muted md:text-[11px]/[16px] lg:mt-0 lg:shrink-0">
-          LAST UPDATE: {formatSlashDateTime(lastUpdatedAt)}
+          LAST UPDATE:{' '}
+          {lastUpdatedAt ? formatSlashDateTime(lastUpdatedAt) : '—'}
         </p>
       </div>
 

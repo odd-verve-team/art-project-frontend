@@ -60,6 +60,31 @@ const sortByCreatedAt = <T extends { created_at: string }>(
   });
 };
 
+const registerApprovedArtist = (application: ArtistApplication) => {
+  MOCK_ARTISTS_DETAILS[application.id] = {
+    id: application.id,
+    first_name: application.first_name,
+    last_name: application.last_name,
+    bio: application.bio,
+    style: application.style,
+    statement: application.statement,
+    image_url: application.avatar_url,
+    email: application.email,
+    created_at: application.created_at,
+    art_categories: [...application.art_categories],
+    address: {
+      country: application.address.country,
+      city: application.address.city,
+    },
+    social_media: { ...application.social_media },
+    artworks: [],
+  };
+};
+
+MOCK_MODERATION_ARTISTS.filter(
+  (item) => item.application_status === 'approved',
+).forEach(registerApprovedArtist);
+
 export const moderationHandlers = [
   // 1. GET /moderation/artworks/
   http.get(`${baseURL}/moderation/artworks/`, async ({ request }) => {
@@ -254,24 +279,7 @@ export const moderationHandlers = [
       application.application_status = body.status;
 
       if (body.status === 'approved') {
-        MOCK_ARTISTS_DETAILS[application.id] = {
-          id: application.id,
-          first_name: application.first_name,
-          last_name: application.last_name,
-          bio: application.bio,
-          style: application.style,
-          statement: application.statement,
-          image_url: application.avatar_url,
-          email: application.email,
-          created_at: application.created_at,
-          art_categories: [...application.art_categories],
-          address: {
-            country: application.address.country,
-            city: application.address.city,
-          },
-          social_media: { ...application.social_media },
-          artworks: [],
-        };
+        registerApprovedArtist(application);
       }
 
       const payload: ModerationArtistDecisionResponse = {
