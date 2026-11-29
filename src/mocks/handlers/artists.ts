@@ -13,6 +13,68 @@ const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
 let artistArtworks = [...MOCK_PROFILE_ARTWORKS];
 
+const fileToDataUrl = async (file: File): Promise<string> => {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+
+  const mimeType = file.type || 'image/jpeg';
+  return `data:${mimeType};base64,${btoa(binary)}`;
+};
+
+const parseProfilePatchBody = async (
+  request: Request,
+): Promise<Record<string, unknown>> => {
+  const contentType = request.headers.get('content-type') || '';
+
+  if (!contentType.includes('multipart/form-data')) {
+    return (await request.json()) as Record<string, unknown>;
+  }
+
+  const formData = await request.formData();
+  const parsed: Record<string, unknown> = {};
+
+  const scalarKeys = [
+    'first_name',
+    'last_name',
+    'phone_number',
+    'bio',
+    'style',
+    'statement',
+  ];
+
+  for (const key of scalarKeys) {
+    const val = formData.get(key);
+    if (typeof val === 'string') {
+      parsed[key] = val;
+    }
+  }
+
+  const jsonKeys = ['address', 'social_media', 'art_categories'];
+  for (const key of jsonKeys) {
+    const raw = formData.get(key);
+    if (typeof raw === 'string' && raw.trim()) {
+      try {
+        parsed[key] = JSON.parse(raw);
+      } catch {
+        // Ignore malformed JSON in mock request
+      }
+    }
+  }
+
+  const avatarEntry = formData.get('avatar_url');
+  if (avatarEntry instanceof File && avatarEntry.size > 0) {
+    parsed.avatar_url = await fileToDataUrl(avatarEntry);
+  }
+
+  return parsed;
+};
+
 export const artistsHandlers = [
   http.get(`${baseURL}/users/profile/`, async ({ request }) => {
     const errorStatus = getMockErrorStatus(request);
@@ -28,8 +90,16 @@ export const artistsHandlers = [
   }),
 
   http.patch(`${baseURL}/users/profile/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(400);
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = await parseProfilePatchBody(request);
     const updated = updateMockUserProfile(body);
     return HttpResponse.json(updated, { status: 200 });
   }),
@@ -57,19 +127,62 @@ export const artistsHandlers = [
   }),
 
   http.patch(`${baseURL}/artists/profile/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(400);
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = await parseProfilePatchBody(request);
 
     const artistInfo = MOCK_ARTISTS_DETAILS[10];
+    if (typeof body.avatar_url === 'string') {
+      artistInfo.image_url = body.avatar_url;
+    }
+    if (typeof body.first_name === 'string') {
+      artistInfo.first_name = body.first_name;
+    }
+    if (typeof body.last_name === 'string') {
+      artistInfo.last_name = body.last_name;
+    }
+    if (typeof body.bio === 'string') {
+      artistInfo.bio = body.bio;
+    }
+    if (typeof body.style === 'string') {
+      artistInfo.style = body.style;
+    }
+    if (typeof body.statement === 'string') {
+      artistInfo.statement = body.statement;
+    }
+    if (Array.isArray(body.art_categories)) {
+      artistInfo.art_categories = body.art_categories as string[];
+    }
+    if (body.social_media && typeof body.social_media === 'object') {
+      artistInfo.social_media = {
+        ...artistInfo.social_media,
+        ...(body.social_media as typeof artistInfo.social_media),
+      };
+    }
+    if (body.address && typeof body.address === 'object') {
+      const addr = body.address as { country?: string; city?: string };
+      artistInfo.address = {
+        country: addr.country ?? artistInfo.address.country,
+        city: addr.city ?? artistInfo.address.city,
+      };
+    }
 
-    const currentProfile = {
+    updateMockUserProfile(body);
+
+    const updated = {
       ...artistInfo,
       email: mockUserProfile.email,
       phone_number: mockUserProfile.phone_number,
+      address: mockUserProfile.address,
       avatar_url: artistInfo.image_url,
     };
-
-    const updated = { ...currentProfile, ...body };
 
     return HttpResponse.json(updated, { status: 200 });
   }),
