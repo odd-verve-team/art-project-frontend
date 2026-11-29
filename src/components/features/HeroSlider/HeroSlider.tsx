@@ -2,6 +2,7 @@ import {
   motion,
   useMotionValue,
   useTransform,
+  useReducedMotion,
   animate,
   type PanInfo,
 } from 'framer-motion';
@@ -20,19 +21,21 @@ const SLIDE_COPIES = [0, 1, 2, 3] as const;
 const REPEAT_COUNT = SLIDE_COPIES.length;
 
 export const HeroSlider = () => {
+  const shouldReduceMotion = useReducedMotion();
   const [isFirstVisit] = useState(() => !useAppStore.getState().heroAnimated);
+  const skipEntrance = !isFirstVisit || Boolean(shouldReduceMotion);
 
   const totalSlides = HERO_SLIDES.length;
   const progress = useMotionValue(0);
-  const entranceX = useMotionValue(isFirstVisit ? window.innerWidth : 0);
+  const entranceX = useMotionValue(skipEntrance ? 0 : window.innerWidth);
 
   const controlsRef = useRef<ReturnType<typeof animate> | null>(null);
   const entranceRef = useRef<ReturnType<typeof animate> | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const isEntranceDone = useRef(!isFirstVisit);
+  const isEntranceDone = useRef(skipEntrance);
 
   const [speed, setSpeed] = useState(1);
-  const [showControls, setShowControls] = useState(!isFirstVisit);
+  const [showControls, setShowControls] = useState(skipEntrance);
 
   const scrollX = useTransform(progress, (p) => {
     const normalized = ((p % totalSlides) + totalSlides) % totalSlides;
@@ -45,6 +48,7 @@ export const HeroSlider = () => {
 
   const startAutoScroll = useCallback(() => {
     controlsRef.current?.stop();
+    if (shouldReduceMotion) return;
 
     const current = progress.get();
     const normalized = ((current % totalSlides) + totalSlides) % totalSlides;
@@ -65,13 +69,13 @@ export const HeroSlider = () => {
         });
       },
     });
-  }, [progress, totalSlides, speed]);
+  }, [progress, totalSlides, speed, shouldReduceMotion]);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
-    if (!isFirstVisit) {
+    if (skipEntrance) {
       isEntranceDone.current = true;
       return;
     }
@@ -199,12 +203,12 @@ export const HeroSlider = () => {
             totalSlides={totalSlides}
             onScrubStart={stopAutoScroll}
             onScrubEnd={startAutoScroll}
-            skipAnimation={!isFirstVisit}
+            skipAnimation={skipEntrance}
           />
           <SpeedControl
             speed={speed}
             onSpeedChange={setSpeed}
-            skipAnimation={!isFirstVisit}
+            skipAnimation={skipEntrance}
           />
         </>
       )}

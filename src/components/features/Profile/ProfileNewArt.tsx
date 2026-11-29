@@ -194,8 +194,11 @@ export const ProfileNewArt = () => {
         `}
       >
         <div className={INPUT_GROUP}>
-          <label className={INPUT_LABEL}>Name</label>
+          <label htmlFor="artwork-title" className={INPUT_LABEL}>
+            Name
+          </label>
           <input
+            id="artwork-title"
             type="text"
             placeholder="TITLE"
             {...register('title', { required: true })}
@@ -226,6 +229,7 @@ export const ProfileNewArt = () => {
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
+                aria-label="Artwork width in cm"
                 {...widthRegister}
                 onKeyDown={handleInputKeyDown}
                 onChange={(e) => {
@@ -239,6 +243,7 @@ export const ProfileNewArt = () => {
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
+                aria-label="Artwork height in cm"
                 {...heightRegister}
                 onKeyDown={handleInputKeyDown}
                 onChange={(e) => {
@@ -296,8 +301,11 @@ export const ProfileNewArt = () => {
         />
 
         <div className="flex flex-col gap-[12px]">
-          <label className={INPUT_LABEL}>Description</label>
+          <label htmlFor="artwork-description" className={INPUT_LABEL}>
+            Description
+          </label>
           <textarea
+            id="artwork-description"
             {...descRegister}
             onChange={(e) => {
               descOnChange(e);
@@ -320,10 +328,13 @@ export const ProfileNewArt = () => {
 
         <div>
           <div className={INPUT_GROUP}>
-            <label className={INPUT_LABEL}>Price</label>
+            <label htmlFor="artwork-price" className={INPUT_LABEL}>
+              Price
+            </label>
 
             <div className="flex flex-1 items-center justify-end ml-[16px] gap-[4px]">
               <input
+                id="artwork-price"
                 type="text"
                 inputMode="numeric"
                 placeholder="0"

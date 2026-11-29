@@ -58,7 +58,11 @@ export const NewsletterForm = () => {
       </h3>
 
       <div className="flex flex-col gap-[12px] mt-[6px]">
+        <label htmlFor="newsletter-name" className="sr-only">
+          Your name
+        </label>
         <input
+          id="newsletter-name"
           type="text"
           value={name}
           placeholder="your name"
@@ -70,7 +74,11 @@ export const NewsletterForm = () => {
           }}
           required
         />
+        <label htmlFor="newsletter-email" className="sr-only">
+          Your email
+        </label>
         <input
+          id="newsletter-email"
           type="email"
           value={email}
           placeholder="your email"

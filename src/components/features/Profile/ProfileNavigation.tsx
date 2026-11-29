@@ -93,7 +93,10 @@ export const ProfileNavigation = () => {
     >
       <div className="flex justify-end lg:hidden">
         <button
+          type="button"
           onClick={toggleMenu}
+          aria-expanded={isOpen}
+          aria-label="Toggle profile navigation"
           className={cn(
             'flex items-center gap-[6px] outline-none',
             TAB_LINK_BASE,

@@ -475,6 +475,7 @@ const ProfileSettingsForm = ({
               <input
                 type="file"
                 accept="image/png, image/jpeg, image/webp"
+                aria-label="Upload profile avatar"
                 className="hidden"
                 onChange={handleAvatarChange}
               />
@@ -560,7 +561,14 @@ const ProfileSettingsForm = ({
 
                 return (
                   <div key={input.name} className="relative w-full">
+                    <label
+                      htmlFor={`profile-${input.name}`}
+                      className="sr-only"
+                    >
+                      {input.placeholder}
+                    </label>
                     <input
+                      id={`profile-${input.name}`}
                       type={input.type}
                       name={input.name}
                       placeholder={input.placeholder}
@@ -601,6 +609,7 @@ const ProfileSettingsForm = ({
                     <div key={field.name} className="flex flex-col">
                       <div className="flex justify-between items-end border-b border-muted border-dotted pb-[2px]">
                         <input
+                          id={`profile-address-${field.name}`}
                           type={field.type}
                           name={field.name}
                           value={address[field.name]}
@@ -614,7 +623,8 @@ const ProfileSettingsForm = ({
                           }}
                           className={cn(INPUT_CLASS, 'border-none pb-0')}
                         />
-                        <span
+                        <label
+                          htmlFor={`profile-address-${field.name}`}
                           className={cn(
                             TEXT_BASE,
                             'text-muted whitespace-nowrap shrink-0 ml-[20px]',
@@ -622,7 +632,7 @@ const ProfileSettingsForm = ({
                         >
                           {field.label}
                           {isArtistForm ? ' *' : ''}
-                        </span>
+                        </label>
                       </div>
                       {fieldError && (
                         <p className={FIELD_ERROR_CLASS}>{fieldError}</p>
@@ -642,11 +652,12 @@ const ProfileSettingsForm = ({
 
               return (
                 <div key={field.name} className="flex flex-col gap-[12px]">
-                  <span className={TEXT_BASE}>
+                  <label htmlFor={`profile-${field.name}`} className={TEXT_BASE}>
                     {field.label}
                     {isArtistForm ? ' *' : ''}
-                  </span>
+                  </label>
                   <textarea
+                    id={`profile-${field.name}`}
                     name={field.name}
                     placeholder={field.placeholder}
                     value={artistTextValues[field.name]}
@@ -703,7 +714,14 @@ const ProfileSettingsForm = ({
                     key={social.key}
                     className="relative flex items-center w-full"
                   >
+                    <label
+                      htmlFor={`profile-social-${social.key}`}
+                      className="sr-only"
+                    >
+                      {social.placeholder}
+                    </label>
                     <input
+                      id={`profile-social-${social.key}`}
                       type="text"
                       name={social.key}
                       placeholder={social.placeholder}

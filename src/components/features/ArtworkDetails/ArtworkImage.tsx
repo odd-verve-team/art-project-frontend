@@ -82,12 +82,15 @@ export const ArtworkImage = ({ artwork, className = '' }: Props) => {
         >
           <button
             type="button"
-            className='cursor-pointer'
+            className="cursor-pointer"
             onClick={handleFavoriteClick}
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            aria-pressed={isFavorite}
           >
             <img
               src={isFavorite ? HeartActiveIcon : HeartIcon}
-              alt="Add to favorite"
+              alt=""
+              aria-hidden="true"
               className={`
                 invert transition-transform duration-300 ease-in-out hover:scale-110
                 ${isFavorite ? 'opacity-100' : 'opacity-40 transition-opacity hover:opacity-100'}

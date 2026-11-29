@@ -93,7 +93,11 @@ export const ContactUsForm = () => {
           className="flex flex-col gap-[20px]"
         >
           <div>
+            <label htmlFor="contact-name" className="sr-only">
+              Your name
+            </label>
             <input
+              id="contact-name"
               type="text"
               value={name}
               placeholder="your name"
@@ -109,7 +113,11 @@ export const ContactUsForm = () => {
           </div>
 
           <div>
+            <label htmlFor="contact-email" className="sr-only">
+              Your email
+            </label>
             <input
+              id="contact-email"
               type="email"
               value={email}
               placeholder="your email"
@@ -125,7 +133,11 @@ export const ContactUsForm = () => {
           </div>
 
           <div>
+            <label htmlFor="contact-message" className="sr-only">
+              Your message
+            </label>
             <textarea
+              id="contact-message"
               value={message}
               placeholder="your message"
               onChange={(e) => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useNotificationsStore } from '@/store/useNotificationsStore';
 import { Loader } from '@/components/ui/Loader';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
@@ -23,13 +23,14 @@ const TITLE_CLASS = cn(
 
 const CONTENT_CLASS = cn(
   TEXT_BASE,
-  'pt-[24px] pb-[12px] text-primary text-[10px]/[16px] font-[300] whitespace-pre-line',
-  'md:pt-[16px] md:pl-[48px] md:text-[11px]/[18px]',
-  'lg:pl-[56px] lg:text-[12px]/[20px]',
+  'pt-[16px] pb-[20px] text-primary text-[10px]/[16px] font-[300] whitespace-pre-line',
+  'md:pt-[8px] md:pl-[48px] md:text-[11px]/[18px]',
+  'lg:pt-[4px] lg:pb-[24px] lg:pl-[56px] lg:text-[12px]/[20px]',
 );
 // #endregion
 
 export const ProfileNotifications = () => {
+  const shouldReduceMotion = useReducedMotion();
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   const fetchNotifications = useNotificationsStore((state => state.fetchNotifications));
@@ -78,19 +79,23 @@ export const ProfileNotifications = () => {
       return (
         <div
           key={`${item.created_at}-${index}`}
-          onClick={() => toggleNotification(index)}
-          className={`
-            flex flex-col items-start p-[8px_16px] cursor-pointer
-            lg:py-[16px] lg:px-[8px]
-            ${hasBorder ? 'border-b border-primary' : ''}
-          `}
+          className={cn(
+            'flex flex-col items-start',
+            hasBorder && 'border-b border-primary',
+          )}
         >
-          <div
-            className={`
-              w-full flex flex-col items-start
+          <button
+            type="button"
+            disabled={!item.message_body}
+            aria-expanded={item.message_body ? isOpen : undefined}
+            onClick={() => item.message_body && toggleNotification(index)}
+            className={cn(
+              `w-full flex flex-col items-start text-left p-[8px_16px] outline-none
+              focus-visible:ring-1 focus-visible:ring-primary
               md:flex-row md:items-center md:gap-[20px]
-              lg:gap-[24px]
-            `}
+              lg:py-[16px] lg:px-[8px] lg:gap-[24px]`,
+              item.message_body ? 'cursor-pointer' : 'cursor-default',
+            )}
           >
             <span className={DATE_CLASS}>{formatDate(item.created_at)}</span>
 
@@ -109,31 +114,41 @@ export const ProfileNotifications = () => {
                   src={ArrowIcon}
                   aria-hidden="true"
                   className={cn(
-                    'w-[8px] h-[8px] mt-[8px] shrink-0 invert transition-transform duration-300 ease-in-out',
+                    'w-[8px] h-[8px] mt-[8px] shrink-0 invert transition-transform duration-300 ease-in-out motion-reduce:transition-none',
                     '-rotate-45',
                     isOpen && 'rotate-[135deg]',
                   )}
                 />
               )}
             </div>
-          </div>
+          </button>
 
           <AnimatePresence initial={false}>
             {isOpen && item.message_body && (
               <motion.div
                 key={`notification-body-${index}`}
-                initial={{ height: 0, opacity: 0 }}
+                initial={
+                  shouldReduceMotion
+                    ? { height: 'auto', opacity: 1 }
+                    : { height: 0, opacity: 0 }
+                }
                 animate={{
                   height: 'auto',
                   opacity: 1,
-                  transition: { duration: 0.25, ease: 'easeInOut' },
+                  transition: shouldReduceMotion
+                    ? { duration: 0 }
+                    : { duration: 0.25, ease: 'easeInOut' },
                 }}
-                exit={{
-                  height: 0,
-                  opacity: 0,
-                  transition: { duration: 0.2, ease: 'easeOut' },
-                }}
-                className="w-full overflow-hidden"
+                exit={
+                  shouldReduceMotion
+                    ? { height: 0, opacity: 0, transition: { duration: 0 } }
+                    : {
+                        height: 0,
+                        opacity: 0,
+                        transition: { duration: 0.2, ease: 'easeOut' },
+                      }
+                }
+                className="w-full overflow-hidden px-[16px] lg:px-[8px]"
               >
                 <div className={CONTENT_CLASS}>{item.message_body}</div>
               </motion.div>

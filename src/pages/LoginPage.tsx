@@ -143,7 +143,11 @@ export const LoginPage = () => {
             className="w-full flex flex-col gap-[24px] md:gap-[32px]"
             onSubmit={handleSubmit}
           >
+            <label htmlFor="login-email" className="sr-only">
+              Email address
+            </label>
             <input
+              id="login-email"
               type="email"
               name="email"
               required

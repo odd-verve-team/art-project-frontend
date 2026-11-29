@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 
 import { notificationsApi } from '@/services/api';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -31,6 +31,7 @@ interface Props {
 }
 
 export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
+  const shouldReduceMotion = useReducedMotion();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const profile = useProfileStore((state) => state.profile);
@@ -105,8 +106,12 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
       >
         <motion.div
           className="flex shrink-0"
-          animate={{ x: ['0%', '-50%'] }}
-          transition={{ repeat: Infinity, ease: 'linear', duration: 10 }}
+          animate={shouldReduceMotion ? undefined : { x: ['0%', '-50%'] }}
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { repeat: Infinity, ease: 'linear', duration: 10 }
+          }
         >
           {[0, 1, 2, 3].map((i) => (
             <span
@@ -285,13 +290,19 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
               )}
 
               {isSuccess && (
-                <p className="text-[12px] uppercase tracking-wide font-[400] text-center">
+                <p
+                  role="status"
+                  className="text-[12px] uppercase tracking-wide font-[400] text-center"
+                >
                   Request sent! The artist has been notified.
                 </p>
               )}
 
               {errorMessage && (
-                <p className="text-[12px] text-red-500 font-[400] text-center">
+                <p
+                  role="alert"
+                  className="text-[12px] text-red-500 font-[400] text-center"
+                >
                   {`${errorMessage}.`}
                 </p>
               )}

@@ -81,6 +81,7 @@ export const OtpInput = ({ value, onChange }: OtpInputProps) => {
           inputMode="numeric"
           maxLength={1}
           value={char}
+          aria-label={`Verification code digit ${index + 1} of 6`}
           onClick={() => handleClick(index)}
           onChange={(e) => handleChange(e, index)}
           onKeyDown={(e) => handleKeyDown(e, index)}
