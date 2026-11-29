@@ -32,6 +32,7 @@ Client-side web application for **Odd-Verve**, a curated contemporary art market
 - **Role-Based Cabinet (`/profile`):**
   - **Collectors (`user`):** Profile/address settings, avatar upload, optimistic favorites with rollback, notifications, and artist application flow (`pending` / `approved` / `rejected`).
   - **Artists (`artist`):** Portfolio & social links management, artwork moderation statuses (`approved`, `pending`, `sold`, `rejected`), and new artwork uploader with interactive image cropping.
+  - **Admins (`admin`):** Dedicated `/profile/admin` moderation workspace for reviewing artwork submissions and artist applications with status filtering, date sorting, and live queue counters.
 
 ### Quick Start
 
@@ -58,13 +59,13 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 | `pending@example.com` | `user` | `pending` | Collector cabinet with `"Application under review"` state |
 | `rejected@example.com` | `user` | `rejected` | Collector cabinet with `"Re-apply to become an artist"` state |
 | `artist@example.com` | `artist` | `approved` | Full artist cabinet, `My Arts` tab, and `New Art` uploader |
-| `admin@example.com` | `admin` | `null` | Access to `/admin` route |
+| `admin@example.com` | `admin` | `null` | Auto-redirect to `/profile/admin` moderation for artworks and artist applications |
 
 ### Git Workflow & Roadmap
 
 - **`develop`** — Default integration branch (`feature/*` and `chore/*` branches merge here via PRs).
 - **`main`** — Production release branch.
-- **Next Milestone:** Switching `VITE_USE_MOCKS=false` for live backend integration and completing `/admin` moderation views.
+- **Next Milestone:** Switching `VITE_USE_MOCKS=false` for live backend integration and end-to-end QA.
 
 ---
 
@@ -96,6 +97,7 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 - **Рольовий кабінет (`/profile`):**
   - **Колекціонери (`user`):** Редагування профілю й адреси, аватар, оптимістичні лайки з відкатом, сповіщення та подача заявки художника (`pending` / `approved` / `rejected`).
   - **Художники (`artist`):** Налаштування портфоліо й соцмереж, власні роботи зі статусами модерації (`approved`, `pending`, `sold`, `rejected`) та завантаження нових картин із кадруванням.
+  - **Адміністратори (`admin`):** Ізольована панель модерації `/profile/admin` для розгляду нових картин і заявок художників із фільтрацією за статусом, сортуванням за датою та живими лічильниками.
 
 ### Швидкий старт
 
@@ -122,10 +124,10 @@ npm run dev
 | `pending@example.com` | `user` | `pending` | Кабінет покупця зі статусом `"Application under review"` |
 | `rejected@example.com` | `user` | `rejected` | Кабінет покупця з кнопкою повторної подачі заявки |
 | `artist@example.com` | `artist` | `approved` | Повний кабінет художника, вкладка `My Arts` та завантаження робіт |
-| `admin@example.com` | `admin` | `null` | Доступ до маршруту `/admin` |
+| `admin@example.com` | `admin` | `null` | Автоматичний вхід у `/profile/admin` — модерація картин і заявок художників |
 
 ### Git Flow та подальші плани
 
 - **`develop`** — Основна гілка розробки (сюди вливаються `feature/*` та `chore/*` через PR).
 - **`main`** — Стабільна релізна гілка.
-- **Наступний етап:** Перемикання `VITE_USE_MOCKS=false` для інтеграції з живим бекендом та реалізація адмін-панелі `/admin`.
+- **Наступний етап:** Перемикання `VITE_USE_MOCKS=false` для інтеграції з живим бекендом та наскрізного QA.
