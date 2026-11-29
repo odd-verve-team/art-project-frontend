@@ -41,6 +41,7 @@
   - `/profile/arts/new` *(only `artist`)* — Multipart artwork upload form with image cropper.
   - `/profile/admin` *(only `admin`)* — Admin moderation workspace (`AdminModeration`) integrated inside `ProfileLayout`. Admins see only the `Admin` tab in `ProfileNavigation` (with mobile logout preserved) and cannot access collector/artist tabs.
 - **Legacy Alias (`/admin`):** Redirects to `/profile/admin`. `ProtectedRoute` computes role-aware fallback redirects when `redirectTo` is omitted to prevent redirect loops.
+- **Fallback Route (`*`):** Renders `NotFoundPage` inside `MainLayout` (`hideFooter`) with a dark `Header` and no `PreFooter`/`Footer`.
 
 ### 4. API Layer, Token Refresh Queue & Session Sync
 
@@ -123,6 +124,7 @@ Frontend `moderationApi` (`src/services/api.ts`) uses the `/moderation/` prefix 
   - `/profile/arts/new` *(тільки `artist`)* — Форма публікації нової картини з кадруванням.
   - `/profile/admin` *(тільки `admin`)* — Панель модерації (`AdminModeration`) всередині `ProfileLayout`. Адмін бачить у `ProfileNavigation` лише вкладку `Admin` (зі збереженням мобільного виходу) і не має доступу до вкладок покупця/художника.
 - **Аліас (`/admin`):** Редіректить на `/profile/admin`. `ProtectedRoute` обчислює дефолтний маршрут редіректу динамічно за роллю, щоб уникнути циклів перенаправлень.
+- **Fallback-маршрут (`*`):** Рендерить `NotFoundPage` у `MainLayout` (`hideFooter`) із темним `Header` без блоків `PreFooter`/`Footer`.
 
 ### 4. Мережевий шар, черга оновлення токенів та синхронізація сесії
 
