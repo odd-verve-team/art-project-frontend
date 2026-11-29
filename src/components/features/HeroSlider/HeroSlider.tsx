@@ -16,6 +16,8 @@ import { SliderIndicator } from './SliderIndicator';
 const BASE_DURATION = 10;
 const SLIDER_DELAY = 1.5;
 const CONTROLS_DELAY = 0.2;
+const SLIDE_COPIES = [0, 1, 2, 3] as const;
+const REPEAT_COUNT = SLIDE_COPIES.length;
 
 export const HeroSlider = () => {
   const [isFirstVisit] = useState(() => !useAppStore.getState().heroAnimated);
@@ -34,7 +36,7 @@ export const HeroSlider = () => {
 
   const scrollX = useTransform(progress, (p) => {
     const normalized = ((p % totalSlides) + totalSlides) % totalSlides;
-    return `${-(normalized / totalSlides) * 50}%`;
+    return `${-(normalized / totalSlides) * (100 / REPEAT_COUNT)}%`;
   });
 
   const stopAutoScroll = useCallback(() => {
@@ -81,8 +83,8 @@ export const HeroSlider = () => {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const viewportWidth = window.innerWidth;
-          const halfTrackWidth = track.scrollWidth / 2;
-          const autoScrollSpeed = halfTrackWidth / BASE_DURATION;
+          const singleSetWidth = track.scrollWidth / REPEAT_COUNT;
+          const autoScrollSpeed = singleSetWidth / BASE_DURATION;
           const entranceDuration = viewportWidth / autoScrollSpeed;
 
           const elapsed = (Date.now() - startTime) / 1000;
@@ -146,8 +148,8 @@ export const HeroSlider = () => {
 
   const handleSliderPan = (_event: PointerEvent, info: PanInfo) => {
     if (!isEntranceDone.current || !trackRef.current) return;
-    const halfWidth = trackRef.current.scrollWidth / 2;
-    const deltaProgress = (-info.delta.x / halfWidth) * totalSlides;
+    const singleSetWidth = trackRef.current.scrollWidth / REPEAT_COUNT;
+    const deltaProgress = (-info.delta.x / singleSetWidth) * totalSlides;
     progress.set(progress.get() + deltaProgress);
   };
 
@@ -159,8 +161,9 @@ export const HeroSlider = () => {
   return (
     <>
       <motion.div
-        className="w-full z-0 absolute top-1/2 -translate-y-1/2 overflow-hidden cursor-grab active:cursor-grabbing"
+        className="w-full z-0 absolute top-1/2 -translate-y-1/2 overflow-hidden select-none cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'none' }}
+        onDragStart={(e) => e.preventDefault()}
         onPanStart={handleSliderPanStart}
         onPan={handleSliderPan}
         onPanEnd={handleSliderPanEnd}
@@ -171,24 +174,20 @@ export const HeroSlider = () => {
             className="w-max flex items-center"
             style={{ x: scrollX, willChange: 'transform' }}
           >
-            {HERO_SLIDES.map((slide) => (
-              <img
-                key={slide.id}
-                src={slide.image}
-                alt={slide.alt}
-                className="w-auto h-[clamp(100px,25svh,270px)] mr-[clamp(8px,1vw,16px)] object-cover shrink-0 select-none pointer-events-none"
-                draggable={false}
-              />
-            ))}
-            {HERO_SLIDES.map((slide) => (
-              <img
-                key={`dup-${slide.id}`}
-                src={slide.image}
-                alt={slide.alt}
-                className="w-auto h-[clamp(100px,25svh,270px)] mr-[clamp(8px,1vw,16px)] object-cover shrink-0 select-none pointer-events-none"
-                draggable={false}
-              />
-            ))}
+            {SLIDE_COPIES.map((copyIndex) =>
+              HERO_SLIDES.map((slide) => (
+                <img
+                  key={`${copyIndex}-${slide.id}`}
+                  src={slide.image}
+                  alt={copyIndex === 0 ? slide.alt : ''}
+                  aria-hidden={copyIndex > 0 ? true : undefined}
+                  loading="eager"
+                  decoding="sync"
+                  className="w-auto h-[clamp(100px,25svh,270px)] mr-[clamp(8px,1vw,16px)] object-cover shrink-0 select-none pointer-events-none"
+                  draggable={false}
+                />
+              )),
+            )}
           </motion.div>
         </motion.div>
       </motion.div>

@@ -50,7 +50,7 @@ export const SpeedControl = ({
     updateSpeed(dragX.get() + info.delta.x);
   };
 
-  const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!trackRef.current) return;
     const rect = trackRef.current.getBoundingClientRect();
     updateSpeed(e.clientX - rect.left);
@@ -60,7 +60,7 @@ export const SpeedControl = ({
     <motion.div
       className={`
         absolute left-1/2 -translate-x-1/2 flex flex-col items-center
-        bottom-[clamp(110px,15%,205px)]
+        bottom-[clamp(100px,13.5%,195px)]
       `}
       initial={skipAnimation ? false : { opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
@@ -68,37 +68,43 @@ export const SpeedControl = ({
         skipAnimation ? undefined : { duration: 0.4, ease: 'easeOut' }
       }
     >
-      <div
-        ref={trackRef}
-        className="relative h-[20px] flex items-center cursor-pointer"
-        style={{ width: TRACK_WIDTH }}
-        onClick={handleTrackClick}
+      <motion.div
+        className="px-[12px] h-[44px] flex items-center cursor-pointer select-none"
+        style={{ touchAction: 'none' }}
+        onPointerDown={handleTrackPointerDown}
+        onPan={handlePan}
       >
-        <div className="absolute w-full h-[1px] bg-background/20 rounded-full" />
+        <div
+          ref={trackRef}
+          className="relative h-full flex items-center"
+          style={{ width: TRACK_WIDTH }}
+        >
+          <div className="absolute w-full h-[1px] bg-background/20 rounded-full" />
 
-        <motion.div
-          className="absolute h-[1px] bg-background/50 rounded-full"
-          style={{
-            width: TRACK_WIDTH,
-            scaleX: useTransform(dragX, (x) => x / TRACK_WIDTH),
-            transformOrigin: 'left',
-            willChange: 'transform',
-          }}
-        />
+          <motion.div
+            className="absolute h-[1px] bg-background/50 rounded-full"
+            style={{
+              width: TRACK_WIDTH,
+              scaleX: useTransform(dragX, (x) => x / TRACK_WIDTH),
+              transformOrigin: 'left',
+              willChange: 'transform',
+            }}
+          />
 
-        <motion.div
-          className="absolute w-[6px] h-[6px] rounded-full bg-background/70 cursor-grab active:cursor-grabbing"
-          style={{
-            x: dragX,
-            marginLeft: -3,
-            touchAction: 'none',
-            willChange: 'transform',
-          }}
-          onPan={handlePan}
-        />
-      </div>
+          <motion.div
+            className="absolute w-[32px] h-[32px] flex items-center justify-center pointer-events-none"
+            style={{
+              x: dragX,
+              marginLeft: -16,
+              willChange: 'transform',
+            }}
+          >
+            <span className="w-[6px] h-[6px] rounded-full bg-background/70" />
+          </motion.div>
+        </div>
+      </motion.div>
 
-      <span className="text-background/30 text-[10px] tracking-[0.15em] uppercase select-none">
+      <span className="-mt-[6px] text-background/30 text-[10px] tracking-[0.15em] uppercase select-none">
         speed — {formatSpeed(speed)}×
       </span>
     </motion.div>

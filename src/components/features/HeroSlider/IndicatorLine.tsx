@@ -15,10 +15,9 @@ const getWaveDistance = (
   index: number,
   totalSlides: number,
 ) => {
-  return Math.min(
-    Math.abs(progress - index),
-    Math.abs(progress - (index + totalSlides)),
-  );
+  const normalized = ((progress % totalSlides) + totalSlides) % totalSlides;
+  const diff = Math.abs(normalized - index);
+  return Math.min(diff, totalSlides - diff);
 };
 
 const cosineEase = (dist: number, radius: number) => {
