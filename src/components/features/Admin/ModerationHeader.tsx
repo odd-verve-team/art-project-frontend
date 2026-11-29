@@ -1,7 +1,7 @@
 import type { ModerationTab } from '@/types/moderation';
 import { MODERATION_TABS } from '@/constants/moderation';
 import { cn } from '@/utils/cn';
-import { formatSlashDate } from '@/utils/formatDate';
+import { formatSlashDateTime } from '@/utils/formatDate';
 
 interface ModerationHeaderProps {
   activeTab: ModerationTab;
@@ -42,7 +42,7 @@ export const ModerationHeader = ({
           New artworks and artist applications waiting for review
         </p>
         <p className="mt-[10px] text-[10px]/[14px] uppercase tracking-[1px] text-muted">
-          LAST UPDATE: {formatSlashDate(lastUpdatedAt)}
+          LAST UPDATE: {formatSlashDateTime(lastUpdatedAt)}
         </p>
       </div>
 
