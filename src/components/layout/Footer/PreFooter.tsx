@@ -12,7 +12,7 @@ export const PreFooter = () => {
         className={`
           relative flex flex-col w-full
           font-[300] text-background uppercase
-          gap-[14px] max-w-[clamp(300px,72vw,1050px)] mb-[clamp(30px,4vw,55px)] text-[clamp(20px,3.9vw,56px)]/[100%]
+          gap-[14px] max-w-[clamp(300px,72vw,1050px)] mb-[44px] md:mb-[clamp(30px,4vw,55px)] text-[clamp(20px,3.9vw,56px)]/[100%]
           md:gap-[10px] md:whitespace-nowrap
         `}
       >
