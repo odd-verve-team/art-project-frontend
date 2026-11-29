@@ -7,7 +7,7 @@ import { Loader } from '@/components/ui/Loader';
 export const FeaturedArtworks = () => {
   const featuredArtworks = useArtworkStore((state) => state.featuredArtworks);
   const fetchFeaturedArtworks = useArtworkStore((state) => state.fetchFeaturedArtworks);
-  const isLoading = useArtworkStore((state) => state.isLoading);
+  const isLoading = useArtworkStore((state) => state.isFeaturedLoading);
 
   const isMounted = useRef(false);
 

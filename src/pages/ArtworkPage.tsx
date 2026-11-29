@@ -22,8 +22,8 @@ export const ArtworkPage = () => {
   const currentArtwork = useArtworkStore((state) => state.currentArtwork);
   const fetchArtworkById = useArtworkStore((state) => state.fetchArtworkById);
   const clearCurrentArtwork = useArtworkStore((state) => state.clearCurrentArtwork);
-  const isLoading = useArtworkStore((state) => state.isLoading);
-  const error = useArtworkStore((state) => state.error);
+  const isLoading = useArtworkStore((state) => state.isDetailLoading);
+  const error = useArtworkStore((state) => state.detailError);
 
   useEffect(() => {
     if (id) fetchArtworkById(Number(id));

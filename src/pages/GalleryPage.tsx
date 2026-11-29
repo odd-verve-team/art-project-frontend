@@ -1,55 +1,11 @@
-import { useEffect, useRef } from 'react';
-
-import { useArtworkStore } from '@/store/useArtworkStore';
+import { useGalleryFetch } from '@/hooks/useGalleryFetch';
 
 import { ArtworkGrid } from '@/components/features/Artworks/ArtworkGrid';
 import { GalleryToolbar } from '@/components/features/Gallery/GalleryToolbar';
 import { Loader } from '@/components/ui/Loader';
 
-import { formatGalleryParams } from '@/utils/galleryFilters';
-import { DEFAULT_PAGE } from '@/constants/gallery';
-
 export const GalleryPage = () => {
-  const galleryArtworks = useArtworkStore((state) => state.galleryArtworks);
-  const fetchGalleryArtworks = useArtworkStore(
-    (state) => state.fetchGalleryArtworks,
-  );
-  const filters = useArtworkStore((state) => state.filters);
-  const sort = useArtworkStore((state) => state.sort);
-  const meta = useArtworkStore((state) => state.meta);
-  const isLoading = useArtworkStore((state) => state.isLoading);
-
-  const isFirstRender = useRef(true);
-  const prevFilters = useRef(filters);
-  const prevSort = useRef(sort);
-  const initialCount = useRef(galleryArtworks.length);
-
-  useEffect(() => {
-    const isFilterChanged =
-      prevFilters.current !== filters || prevSort.current !== sort;
-
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      if (initialCount.current > 0) return;
-    } else {
-      if (!isFilterChanged) return;
-    }
-
-    prevFilters.current = filters;
-    prevSort.current = sort;
-
-    const params = formatGalleryParams(filters, sort);
-    params.page = DEFAULT_PAGE;
-    fetchGalleryArtworks(params, false);
-  }, [filters, sort, fetchGalleryArtworks]);
-
-  const handleLoadMore = () => {
-    if (meta && meta.page < meta.totalPages) {
-      const params = formatGalleryParams(filters, sort);
-      params.page = meta.page + 1;
-      fetchGalleryArtworks(params, true);
-    }
-  };
+  const { galleryArtworks, meta, isLoading, loadMore } = useGalleryFetch();
 
   const isInitialLoading = isLoading && galleryArtworks.length === 0;
 
@@ -115,7 +71,7 @@ export const GalleryPage = () => {
                   <Loader compact text="" />
                 ) : (
                   <button
-                    onClick={handleLoadMore}
+                    onClick={loadMore}
                     className={`
                     text-primary font-[300] uppercase transition-opacity
                     duration-300 hover:opacity-70

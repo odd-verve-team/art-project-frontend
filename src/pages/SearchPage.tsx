@@ -17,7 +17,7 @@ export const SearchPage = () => {
 
   const galleryArtworks = useArtworkStore((state) => state.galleryArtworks);
   const fetchGalleryArtworks = useArtworkStore((state) => state.fetchGalleryArtworks);
-  const isGalleryLoading = useArtworkStore((state) => state.isLoading);
+  const isGalleryLoading = useArtworkStore((state) => state.isGalleryLoading);
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const debouncedQuery = useDebounce(trimmedQuery, 300);
