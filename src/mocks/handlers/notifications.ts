@@ -50,7 +50,10 @@ export const notificationsHandlers = [
     }
 
     await delay(350);
-    const body = (await request.json()) as { artwork?: number };
+    const body = (await request.json()) as {
+      artwork?: number;
+      message?: string;
+    };
 
     if (!body?.artwork) {
       return HttpResponse.json(
@@ -59,10 +62,14 @@ export const notificationsHandlers = [
       );
     }
 
+    const buyerNote = body.message?.trim();
+
     mockNotifications.unshift({
       created_at: new Date().toISOString().split('T')[0],
       title: 'New Purchase Request',
-      message_body: `Buyer requested artwork #${body.artwork}.`,
+      message_body: buyerNote
+        ? `Buyer requested artwork #${body.artwork}.\nMessage: "${buyerNote}"`
+        : `Buyer requested artwork #${body.artwork}.`,
     });
 
     return HttpResponse.json(
