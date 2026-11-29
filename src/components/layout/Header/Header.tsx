@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useMatch } from 'react-router-dom';
 
 import type { HeaderTheme } from '@/constants/navigation';
 
@@ -15,11 +15,11 @@ export const Header = () => {
 
   const { pathname } = useLocation();
   const isHomePage = pathname === '/';
+  const isArtworkDetails = Boolean(useMatch('/gallery/:id'));
+  const isArtistProfile = Boolean(useMatch('/artists/:id'));
+  const isLoginPage = pathname === '/login';
 
-  const isLightMode =
-    pathname.startsWith('/gallery/')
-    || pathname.includes('login')
-    || pathname.includes('/artist');
+  const isLightMode = isArtworkDetails || isArtistProfile || isLoginPage;
   const theme: HeaderTheme = isLightMode ? 'light' : 'dark';
 
   const headerRef = useRef<HTMLElement>(null);
