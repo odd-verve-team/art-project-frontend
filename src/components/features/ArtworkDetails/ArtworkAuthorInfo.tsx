@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { getFullName } from '@/utils/getFullName';
+import { handleAvatarError } from '@/utils/handleAvatarError';
 
 import type { Artist, ArtworkAuthorDetail } from '@/types/artwork';
 import { DEFAULT_AVATAR } from '@/constants/common';
@@ -65,6 +66,7 @@ export const ArtworkAuthorInfo = ({ artist, className = '' }: Props) => {
             src={image}
             alt={name}
             aria-hidden="true"
+            onError={handleAvatarError}
             className={`
               w-full h-full object-cover 
               transition-transform duration-500 ease-out group-hover:scale-105
@@ -101,6 +103,7 @@ export const ArtworkAuthorInfo = ({ artist, className = '' }: Props) => {
           src={image}
           alt={name}
           aria-hidden="true"
+          onError={handleAvatarError}
           className="w-[24px] h-[24px] rounded-full object-cover"
         />
         <span
@@ -150,6 +153,7 @@ export const ArtworkAuthorInfo = ({ artist, className = '' }: Props) => {
                 src={image}
                 alt={name}
                 aria-hidden="true"
+                onError={handleAvatarError}
                 className={`
                   w-full h-full object-cover 
                   transition-transform duration-500 ease-out group-hover:scale-105
@@ -201,6 +205,7 @@ export const ArtworkAuthorInfo = ({ artist, className = '' }: Props) => {
               src={image}
               alt={name}
               aria-hidden="true"
+              onError={handleAvatarError}
               className="w-[24px] h-[24px] rounded-full object-cover"
             />
             <span

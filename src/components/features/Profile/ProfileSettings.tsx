@@ -5,6 +5,7 @@ import { notificationsApi } from '@/services/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
 import { cn } from '@/utils/cn';
+import { handleAvatarError } from '@/utils/handleAvatarError';
 
 import type { Address, UserDetail, UserProfile } from '@/types/user';
 import type { ArtistProfile, SocialMedia } from '@/types/artist';
@@ -215,12 +216,14 @@ export const ProfileSettings = () => {
                   <img
                     src={avatarPreview || image!}
                     alt="Profile Avatar"
+                    onError={handleAvatarError}
                     className="w-full h-full object-cover transition-opacity group-hover:opacity-70"
                   />
                 ) : (
                   <img
                     src={DEFAULT_AVATAR}
                     alt="No Avatar"
+                    onError={handleAvatarError}
                     className="transition-opacity group-hover:opacity-70"
                   />
                 )}

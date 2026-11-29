@@ -9,6 +9,7 @@ import type { Artwork } from '@/types/artwork';
 import type { ArtistArtworkMin } from '@/types/artist';
 
 import { DEFAULT_AVATAR } from '@/constants/common';
+import { handleAvatarError } from '@/utils/handleAvatarError';
 import HeartIcon from '@/assets/heart-icon.svg';
 import HeartActiveIcon from '@/assets/heart-filled-icon.svg';
 
@@ -73,6 +74,7 @@ export const ArtworkCard = ({ artwork }: { artwork: Artwork | ArtistArtworkMin }
             <img
               src={avatarUrl}
               alt={authorName}
+              onError={handleAvatarError}
               className="w-[24px] h-[24px] rounded-full object-cover"
             />
             <span

@@ -8,6 +8,7 @@ import { Loader } from '@/components/ui/Loader';
 
 import { DEFAULT_AVATAR } from '@/constants/common';
 import { cn } from '@/utils/cn';
+import { handleAvatarError } from '@/utils/handleAvatarError';
 
 // #region Constants & Styles
 const AVATAR_BASE = `
@@ -73,6 +74,7 @@ export const ProfileLayout = () => {
               <img
                 src={avatar}
                 alt={`${firstName} ${lastName}`}
+                onError={handleAvatarError}
                 className="w-full h-full object-cover"
               />
             </div>

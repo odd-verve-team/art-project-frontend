@@ -11,6 +11,7 @@ import { cn } from '@/utils/cn';
 import { formatSlashDate, formatSlashDateTime } from '@/utils/formatDate';
 import { getFullName } from '@/utils/getFullName';
 import { getModerationStatusMeta } from '@/utils/getModerationStatusMeta';
+import { handleAvatarError } from '@/utils/handleAvatarError';
 
 import { ModerationField, ModerationTextBox } from './ModerationField';
 
@@ -151,6 +152,7 @@ export const ModerationArtistCard = ({
                   <img
                     src={artist.avatar_url || DEFAULT_AVATAR}
                     alt={fullName}
+                    onError={handleAvatarError}
                     className="w-full aspect-[4/5] object-cover object-top"
                   />
                 </div>
