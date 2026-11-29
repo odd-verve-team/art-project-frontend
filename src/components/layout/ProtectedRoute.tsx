@@ -11,7 +11,7 @@ interface ProtectedRouteProps {
 export const ProtectedRoute = ({
   children, 
   allowedRoles, 
-  redirectTo = '/profile/settings',
+  redirectTo,
 }: ProtectedRouteProps) => {
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -22,10 +22,15 @@ export const ProtectedRoute = ({
   }
 
   const userRole = user?.role?.toLowerCase();
-  const hasRequiredRole = !allowedRoles || allowedRoles.some(role => role.toLowerCase() === userRole);
+  const hasRequiredRole =
+    !allowedRoles ||
+    allowedRoles.some(role => role.toLowerCase() === userRole);
+  const fallbackRedirect =
+    redirectTo ??
+    (userRole === 'admin' ? '/profile/admin' : '/profile/settings');
 
   if (!hasRequiredRole) {
-    return <Navigate to={redirectTo} replace />;
+    return <Navigate to={fallbackRedirect} replace />;
   }
 
   return <>{children}</>;
