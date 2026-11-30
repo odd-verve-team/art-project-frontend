@@ -9,7 +9,7 @@ export const GlobalModal = () => {
 
   const [cachedModal, setCachedModal] = useState<ModalType>(null);
 
-  // Кешуємо тип модалки, щоб контент не зникав під час анімації закриття
+  // Cache active modal type so content remains visible during the closing animation
   if (activeModal !== null && activeModal !== cachedModal) {
     setCachedModal(activeModal);
   }

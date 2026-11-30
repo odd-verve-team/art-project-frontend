@@ -1,84 +1,201 @@
-## 📁 Архітектура проєкту
+# Developer Notes & Architecture Guide
 
-- **`src/assets/`** — Статика: картинки, іконки (`.png`, `.svg`), шрифти.
-- **`src/components/ui/`** — "Тупі" UI-компоненти. Універсальні, не прив'язані до бізнес-логіки (кнопки, інпути, модалки, спінери). Вони отримують дані лише через `props`.
-- **`src/components/features/`** — "Розумні" предметні компоненти. Прив'язані до логіки проєкту (картка картини, форма оформлення замовлення, список товарів кошика). Можуть самі тягнути дані зі стору.
-- **`src/components/modals/`** — Спливаючі вікна: головний блок для їхнього показу (GlobalModal) та форми, які з'являються всередині (ContactUsForm).
-- **`src/components/layout/`** — Каркасні компоненти (Header, Footer, Sidebar, Layout-обгортки).
-- **`src/hooks/`** — Кастомні React-хуки (`useDebounce`, `useOnClickOutside`).
-- **`src/pages/`** — Компоненти сторінок, які підключаються безпосередньо в Router (`HomePage.tsx`, `CatalogPage.tsx`).
-- **`src/services/`** — API-клієнти, запити на бекенд (екземпляр `axios`, файли з ендпоінтами).
-- **`src/store/`** — Глобальний стейт (`Zustand`).
-- **`src/types/`** — Спільні TypeScript-інтерфейси (моделі `Artwork`, `User`, `CartItem`), щоб не дублювати їх по компонентах.
-- **`src/utils/`** — Допоміжні функції-хелпери (форматування ціни, дати, утиліта `cn`).
+[English](#english) | [Українська](#українська)
 
 ---
 
-## 🔗 Деталізація вкладених маршрутів (Nested Routes)
+<a id="english"></a>
 
-Особистий кабінет (`/profile`) та адмін-панель (`/admin`) використовують вкладений роутинг.
+## English
 
-**Гілка `/profile`:**
-- `/profile` — Базові налаштування (редагування даних) та список "Вибране".
-- `/profile/become-artist` — Форма подачі заявки на художника (тільки для ролі `user`).
-- `/profile/my-artworks` — Управління своїми картинами (тільки для ролі `artist`).
-- `/profile/add-artwork` — Форма додавання нової роботи (тільки для ролі `artist`).
+### 1. Project Directory Structure
 
-**Гілка `/admin`:**
-- `/admin` — Дашборд із загальною статистикою.
-- `/admin/artists` — Модерація нових авторів (схвалення заявок).
-- `/admin/artworks` — Модерація нових картин перед публікацією в галерею.
+- **`src/assets/`** — Static `.webp` images and `.svg` icons.
+- **`src/components/ui/`** — Stateless UI primitives (`Loader`, `ErrorMessage`, `Drawer`, `BackButton`, `OtpInput`, `Logo`, `HeroFrame`, `HeroLogo`) driven strictly by `props`.
+- **`src/components/features/`** — Domain components grouped by feature (`Admin`, `Artworks`, `ArtworkDetails`, `ArtistProfile`, `Gallery`, `HeroSlider`, `Profile` including `PhoneInputWithCode`, `Search`).
+- **`src/components/layout/`** — Layout wrappers, guards, and error boundary (`MainLayout`, `ProfileLayout`, `ProtectedRoute`, `RouteErrorBoundary`, `Header`, `Footer`).
+- **`src/components/modals/`** — Global modal manager (`GlobalModal`) and `ContactUsForm`.
+- **`src/constants/`** — Single Source of Truth for domain configs, filter limits/options, navigation links, moderation options, strictly typed profile field schemas & dial codes, and static slides (`common.ts`, `gallery.ts`, `moderation.ts`, `navigation.ts`, `profile.ts`, `home.ts`).
+- **`src/hooks/`** — Custom React hooks (`useDebounce.ts`, `useGalleryFetch.ts`).
+- **`src/mocks/`** — MSW worker setup (`browser.ts`), route handlers (`handlers/`), shared error simulation (`utils/mockError.ts`), and in-memory seed data (`data/`).
+- **`src/pages/`** — Route-level page components registered in `src/router.tsx`.
+- **`src/services/`** — Axios client, interceptors, and API service modules (`api.ts`).
+- **`src/store/`** — Zustand stores (`useAuthStore`, `useProfileStore`, `useArtworkStore`, `useFavoritesStore`, `useNotificationsStore`, `useModerationStore`, `useAppStore`), `sessionSync.ts`, and store unit tests (`__tests__/`).
+- **`src/types/`** — Shared TypeScript contracts (`artwork.ts`, `artist.ts`, `user.ts`, `auth.ts`, `gallery.ts`, `moderation.ts`, `notifications.ts`).
+- **`src/utils/`** — Helpers (`apiErrors.ts`, `tokenQueue.ts`, `galleryFilters.ts`, `getArtworkStatusMeta.ts`, `getModerationStatusMeta.ts`, `getFullName.ts`, `formatDate.ts`, `formatEuroPrice.ts`, `phone.ts`, `handleAvatarError.ts`, `cn.ts`, `ScrollToTop.tsx`) and Vitest unit tests (`__tests__/`).
+
+### 2. Constants & Styling Convention
+
+- **Centralized Configs (`src/constants/`):** All filter options, limits, navigation links, and form field schemas live in `src/constants/`. Cross-feature constant imports are prohibited.
+- **Co-located Tailwind Styles:** Component-specific class strings (`INPUT_GROUP`, `TAB_LINK_BASE`) stay inside a `#region Constants & Styles` block at the top of their `.tsx` file to keep styling encapsulated.
+- **Layout Scaling Guardrail:** Explicit `px` values and `min(Xvw, Ypx)` fluid scaling are standardized across the codebase.
+
+### 3. Routing, Error Boundaries & Role-Based Access Control (`src/router.tsx`)
+
+- **Error Boundary (`RouteErrorBoundary`):** Attached via `errorElement` on root route groups (`/login`, `/`, fallback `*`) and renders Odd-Verve's `ErrorMessage` primitive with retry/home actions.
+- **Public Routes:** `/` (`HomePage`), `/gallery` (`GalleryPage`), `/gallery/:id` (`ArtworkPage` — hides purchase CTA/form when `status === 'sold'`), `/artists/:id` (`ArtistProfilePage`), `/search` (`SearchPage`), and `/login` (`LoginPage`).
+- **Protected Cabinet (`/profile` — roles: `user`, `artist`, `admin`):**
+  - `/profile` → role-aware redirect (`ProfileIndexRedirect`): `admin` lands on `/profile/admin`; `user` and `artist` land on `/profile/settings`.
+  - `/profile/settings` *(roles: `user`, `artist`)* — Personal info, E.164 phone selector (`PhoneInputWithCode`), address, avatar upload (`FormData`), `isDirty` save gating, and validated artist application (`To become an artist` / `Application under review` / `Re-apply`). Renders artist bio/style/statement/categories/socials when `role === 'artist'`.
+  - `/profile/favorites` *(roles: `user`, `artist`)* — Saved favorite artworks grid.
+  - `/profile/notifications` *(roles: `user`, `artist`)* — Order inquiries and moderation notifications.
+  - `/profile/arts` *(only `artist`)* — Uploaded artworks with status badges (`approved`, `pending`, `sold`, `rejected`).
+  - `/profile/arts/new` *(only `artist`)* — Multipart artwork upload form with image cropper and strict numeric bounds (`price` capped at `75 000 €`).
+  - `/profile/admin` *(only `admin`)* — Admin moderation workspace (`AdminModeration`) integrated inside `ProfileLayout`. Admins see only the `Admin` tab in `ProfileNavigation` (with mobile logout preserved) and cannot access collector/artist tabs.
+- **Legacy Alias (`/admin`):** Redirects to `/profile/admin`. `ProtectedRoute` computes role-aware fallback redirects when `redirectTo` is omitted to prevent redirect loops.
+- **Fallback Route (`*`):** Renders `NotFoundPage` inside `MainLayout` (`hideFooter`) with a dark `Header` and no `PreFooter`/`Footer`.
+
+### 4. API Layer, Token Refresh Queue & Session Sync
+
+- **`FormData` Handling (`api.ts`):** Request interceptor strips `application/json` when `config.data instanceof FormData` so the browser sets the multipart boundary.
+- **401 Refresh Queue (`tokenQueue.ts`):** Concurrent `401` responses wait in an in-memory queue while a single `POST /users/refresh/` executes, then replay with the new token (or clear session and redirect to `/login` on failure).
+- **Session Sync (`sessionSync.ts`):** Subscribes to `useAuthStore` at bootstrap. Hydrates `useProfileStore` (`/artists/profile/` or `/users/profile/` by role) and `useFavoritesStore` (skipped for `admin`) on login; resets all user stores including `useModerationStore` on logout.
+- **API Error Visibility:** `ProfileLayout`, `GalleryPage`, `ArtworkPage`, `ArtistProfilePage`, `SearchPage`, `FeaturedArtworks`, `ProfileFavorites`, and `ProfileNotifications` all surface normalized API errors via `ErrorMessage` with retry controls instead of silently rendering empty states or crashing.
+
+### 5. Gallery Data Flow, Search, Purchase Inquiry & Optimistic Favorites
+
+- **Gallery (`useArtworkStore` + `useGalleryFetch`):** Holds separated loading/error slices (`isGalleryLoading`/`galleryError`, `isFeaturedLoading`/`featuredError`, `isDetailLoading`/`detailError`), active `filters`, and `sort`. `formatGalleryParams` serializes filter arrays into query strings. `useGalleryFetch` caches loaded items across route transitions and appends pages via `"See More"`; `fetchArtworkById` always resolves full `ArtworkDetail` with author metadata.
+- **Masonry Grid (`ArtworkGrid`):** Balances 2 columns (`< 1024px`) or 3 columns (`>= 1024px`) by cumulative aspect ratio (`image_height / image_width`) while preserving server sort order. Hover overlays on `ArtworkCard` stay hidden and non-interactive (`pointer-events-none`) on touch/mobile viewports so taps navigate directly to `/gallery/:id`.
+- **Purchase Inquiry (`ArtworkOrderForm`):** Displays a read-only preview of the buyer's profile contacts from `useProfileStore` (with a link to `/profile/settings`), provides an optional `message` note field for authenticated buyers, and submits `{ artwork: id, message?: string }` to `POST /notifications/buy-artwork/`.
+- **Debounced Search (`SearchPage`):** Uses `useDebounce(trimmedQuery, 300)` against `GET /artworks/search/?text=`. Tracks `isSearchPending` (`isSearching || trimmedQuery !== debouncedQuery`) to prevent empty-state flashes and falls back to `galleryArtworks` when cleared.
+- **Optimistic Favorites (`useFavoritesStore`):** Toggles `favoriteArtworkIds: Set<number>` immediately in UI and rolls back if `POST/DELETE /favorites/` fails.
+
+### 6. Responsive Design, Accessibility & Animations
+
+- **Breakpoints:** Mobile-first (`393px` ref) → `md:` (`768px`) → `lg:` (`1024px–1440px`) → `xl:` (`1280px`). Global padding uses `.px-global` and `.pt-header` CSS variables.
+- **Fluid Scaling:** Editorial layouts (`ArtworkPage`, `ArtistProfilePage`, `AdminModeration`) scale proportionally between `1024px` and `1440px` using `(px / 1440) * 100 = vw` capped with `min()`, e.g. `lg:h-[min(52.08vw,750px)]`.
+- **Hero Animations & Reduced Motion:** First visit plays a cascading reveal (`HeroLogo` → `HeroFrame` → `HeroSlider`) tracked in `useAppStore`; return visits morph the header `Logo` into `HeroLogo` via Framer Motion shared layout. `HeroSlider`, `ArtworkOrderForm`, and `ProfileNotifications` respect `prefers-reduced-motion` via `useReducedMotion()`.
+
+### 7. MSW Mocking & Automated Testing (`Vitest` + CI)
+
+- Enabled via `VITE_USE_MOCKS=true` in `src/main.tsx`. See `README.md` for test login email prefixes.
+- `src/mocks/data/artistsData.ts` provides full profiles for all 6 catalog artists (`id: 10..15`).
+- `src/mocks/data/moderationData.ts` and `src/mocks/handlers/moderation.ts` seed artwork and artist queues with live in-memory catalog sync: approving an artwork inserts it into `MOCK_ARTWORKS` (`/gallery`), and approving an artist registers their profile in `MOCK_ARTISTS_DETAILS` (`/artists/:id`). Append `?mock_error=400` or `?mock_error=500` to simulate API error states across artworks, artists, favorites, notifications, and moderation endpoints via `src/mocks/utils/mockError.ts`.
+- **Unit Tests & CI:** `npm run test` executes Vitest suites covering `formatGalleryParams`, status metadata mappers, `normalizeApiError`, E.164 phone helpers, and isolated `useArtworkStore` flows. `.github/workflows/ci.yml` runs `npm ci`, `npm run lint`, `npm run test`, and `npm run build` on PRs and pushes to `develop` and `main`.
+
+### 8. Backend API Contracts (Handoff Notes)
+
+#### A. Profile Update & Avatar Upload (`PATCH /users/profile/` & `PATCH /artists/profile/`)
+
+- **When a new avatar image is selected:** Frontend sends `multipart/form-data` (`FormData`):
+  - `avatar_url`: `File` binary (uploaded to Cloudinary on the backend, storing the URL in `avatar_url`).
+  - Scalar fields: `first_name`, `last_name`, `phone_number` (clean E.164 string, max 15 chars, no spaces), and for artists/applicants `bio`, `style`, `statement`.
+  - Nested objects & arrays serialized via `JSON.stringify(...)`: `address` (`{ country, city, postal_code }`), and for artists/applicants `art_categories` (`string[]`) and `social_media` (`{ instagram, twitter, telegram, facebook }`).
+- **When no new avatar image is selected:** Frontend sends standard `application/json` `PATCH` omitting `avatar_url`.
+- **`become-artist` submission:** Frontend validates mandatory profile/artist fields (`first_name`, `last_name`, `address.*`, `bio`, `statement`, `style`, and `>= 1` category), saves the profile via `PATCH` first, and only then triggers `POST /notifications/become-artist/`.
+
+#### B. Proposed Admin Moderation API Contract
+
+Frontend `moderationApi` (`src/services/api.ts`) uses the `/moderation/` prefix to avoid colliding with Django's built-in `/admin/`. All endpoints require `role === 'admin'` (`403 Forbidden` for other roles) and use `snake_case`.
+
+- **List Endpoints:**
+  - `GET /moderation/artworks/`
+  - `GET /moderation/artist-applications/`
+  - **Query params:** `status` (`pending` | `approved` | `rejected`, omit for all), `sort` (`date_desc` | `date_asc`), `page`, `limit`.
+  - **Response:** `{ data: Artwork[] | ArtistApplication[], meta: PaginationMeta, counts?: { all, pending, approved, rejected } }`. Returning `counts` keeps all status pill badges accurate under server filtering (frontend falls back to local counting if omitted).
+- **Decision Endpoints (final, no re-moderation — return `409 Conflict` if not `pending`):**
+  - `PATCH /moderation/artworks/{id}/` → body `{ "status": "approved" | "rejected" }`, returns `{ data: Artwork, counts? }`.
+  - `PATCH /moderation/artist-applications/{id}/` → body `{ "status": "approved" | "rejected" }`, returns `{ data: ArtistApplication, counts? }`.
+- **`ArtistApplication` Schema:** `id`, `first_name`, `last_name`, `email`, `phone_number`, `avatar_url`, `address` (`country`, `city`, `postal_code`), `bio`, `statement`, `style`, `art_categories`, `social_media` (`instagram`, `twitter`, `telegram`, `facebook`), `application_status`, `created_at`.
+- **Expected Server Side-Effects:**
+  - Approving an artwork sets `Artwork.status = APPROVED` (publishing it in `/artworks/`) and creates a record in `Notifications` for the author.
+  - Approving an artist application sets `User.application_status = APPROVED`, upgrades `User.role` to `ARTIST`, exposes `/artists/{id}/`, and creates a `Notifications` entry.
 
 ---
 
-## 📱 Стратегія адаптивного дизайну (Responsive Web Design)
+<a id="українська"></a>
 
-Проєкт використовує підхід **Mobile-First** та Fluid Design.
-Базові Tailwind-класи пишуться для мобільних пристроїв. Для адаптації під більші екрани використовуються стандартні брейкпоінти Tailwind:
+## Українська
 
-- **Базові класи (без префікса)** — Мобільні пристрої (< 768px). Еталонний макет: 393px.
-- **`md:` (від 768px)** — Планшети. Перебудова сіток, збільшення шрифтів.
-- **`lg:` (від 1024px)** — Ноутбуки та десктопи. Відновлення горизонтальних меню, складних Grid-структур. Еталонний макет: 1440px.
-- **`xl:` (від 1280px)** — Великі монітори (використовується рідко, для обмеження максимальної ширини контейнерів).
+### 1. Архітектура папок проєкту
 
-**Глобальні відступи:** Класи `px-global` та `pt-header` автоматично змінюють свої значення залежно від розміру екрана завдяки CSS-змінним у `index.css`.
+- **`src/assets/`** — Статичні `.webp` зображення та `.svg` іконки.
+- **`src/components/ui/`** — Універсальні UI-примітиви без бізнес-логіки (`Loader`, `ErrorMessage`, `Drawer`, `BackButton`, `OtpInput`, `Logo`, `HeroFrame`, `HeroLogo`), що працюють суто через `props`.
+- **`src/components/features/`** — Предметні компоненти за модулями (`Admin`, `Artworks`, `ArtworkDetails`, `ArtistProfile`, `Gallery`, `HeroSlider`, `Profile` включно з `PhoneInputWithCode`, `Search`).
+- **`src/components/layout/`** — Каркасні обгортки, гарди та Error Boundary (`MainLayout`, `ProfileLayout`, `ProtectedRoute`, `RouteErrorBoundary`, `Header`, `Footer`).
+- **`src/components/modals/`** — Менеджер модальних вікон (`GlobalModal`) та форма `ContactUsForm`.
+- **`src/constants/`** — Єдине джерело правди для бізнес-конфігурацій, лімітів/опцій фільтрів, модерації, навігації, суворо типізованих схем полів профілю й кодів країн та даних слайдера (`common.ts`, `gallery.ts`, `moderation.ts`, `navigation.ts`, `profile.ts`, `home.ts`).
+- **`src/hooks/`** — Кастомні React-хуки (`useDebounce.ts`, `useGalleryFetch.ts`).
+- **`src/mocks/`** — Налаштування MSW (`browser.ts`), перехоплювачі маршрутів (`handlers/`), спільна симуляція помилок (`utils/mockError.ts`) та in-memory фікстури (`data/`).
+- **`src/pages/`** — Компоненти сторінок, підключені в `src/router.tsx`.
+- **`src/services/`** — Клієнт Axios, інтерцептори та типізовані API-сервіси (`api.ts`).
+- **`src/store/`** — Глобальні стори Zustand (`useAuthStore`, `useProfileStore`, `useArtworkStore`, `useFavoritesStore`, `useNotificationsStore`, `useModerationStore`, `useAppStore`), `sessionSync.ts` та юніт-тести сторів (`__tests__/`).
+- **`src/types/`** — Спільні TypeScript-контракти (`artwork.ts`, `artist.ts`, `user.ts`, `auth.ts`, `gallery.ts`, `moderation.ts`, `notifications.ts`).
+- **`src/utils/`** — Утиліти (`apiErrors.ts`, `tokenQueue.ts`, `galleryFilters.ts`, `getArtworkStatusMeta.ts`, `getModerationStatusMeta.ts`, `getFullName.ts`, `formatDate.ts`, `formatEuroPrice.ts`, `phone.ts`, `handleAvatarError.ts`, `cn.ts`, `ScrollToTop.tsx`) та юніт-тести Vitest (`__tests__/`).
 
-**Резинове масштабування (Fluid Scaling):** Для складних сторінок (як `ArtworkPage`) застосовано концепцію ідеального пропорційного масштабування. Замість множини фіксованих брейкпоінтів між 1024px та 1440px, усі розміри (padding, gap, font-size, height) жорстко прив'язані до відсотка ширини екрану (`vw`). Усі значення вираховуються з еталонного макету 1440px за формулою `(Xpx / 1440) * 100 = Yvw`. Щоб інтерфейс не розтягувався на надвеликих моніторах, використовується обмежувач `min()`, наприклад: `lg:h-[min(59.02vw,850px)]`. Це дозволяє сторінці масштабуватись плавно і пропорційно, зберігаючи всі дизайнерські відступи та співвідношення між блоками.
+### 2. Організація констант та стилів
 
----
+- **Централізовані конфіги (`src/constants/`):** Усі опції фільтрів, ліміти, маршрути навігації та схеми полів форм знаходяться в `src/constants/`. Імпорт констант між різними фічами заборонений.
+- **Локальні Tailwind-стилі:** Рядкові константи класів конкретного компонента (`INPUT_GROUP`, `TAB_LINK_BASE`) залишаються в блоці `#region Constants & Styles` на початку відповідного `.tsx` файлу.
+- **Guardrail масштабування:** Явні `px`-значення та формула `min(Xvw, Ypx)` є стандартом верстки проєкту.
 
-## 🎨 Анімації головної сторінки (Hero Section)
+### 3. Маршрутизація, обробка помилок та рольовий доступ (`src/router.tsx`)
 
-- **Перший рендер (перший візит або оновлення сторінки):**
-  Анімації відбуваються каскадом. Спочатку плавно з'являється `HeroLogo` (шляхом fade-in), потім проявляється `HeroFrame`, і насамкінець плавно виїжджає `HeroSlider` зі своїми елементами керування. Стан першого завантаження фіксується в глобальному сторі (Zustand).
+- **Error Boundary (`RouteErrorBoundary`):** Підключений через `errorElement` на кореневих маршрутах (`/login`, `/`, fallback `*`) та рендерить компонент `ErrorMessage` у стилістиці Odd-Verve із кнопками перезавантаження/повернення.
+- **Публічні маршрути:** `/` (`HomePage`), `/gallery` (`GalleryPage`), `/gallery/:id` (`ArtworkPage` — приховує `[BUY]` і форму замовлення при `status === 'sold'`), `/artists/:id` (`ArtistProfilePage`), `/search` (`SearchPage`) та `/login` (`LoginPage`).
+- **Захищений кабінет (`/profile` — ролі: `user`, `artist`, `admin`):**
+  - `/profile` → рольовий редірект (`ProfileIndexRedirect`): `admin` потрапляє на `/profile/admin`, а `user` та `artist` — на `/profile/settings`.
+  - `/profile/settings` *(ролі: `user`, `artist`)* — Особисті дані, селектор коду країни E.164 (`PhoneInputWithCode`), адреса, завантаження аватара (`FormData`), блокування `"Save"` за `!isDirty || isSaved` та валідована подача заявки художника (`To become an artist` / `Application under review` / `Re-apply`). Для ролі `artist` відкриває поля `bio`, `style`, `statement`, категорії та соцмережі.
+  - `/profile/favorites` *(ролі: `user`, `artist`)* — Сітка збережених улюблених картин.
+  - `/profile/notifications` *(ролі: `user`, `artist`)* — Сповіщення про замовлення та модерацію.
+  - `/profile/arts` *(тільки `artist`)* — Власні картини зі статусами (`approved`, `pending`, `sold`, `rejected`).
+  - `/profile/arts/new` *(тільки `artist`)* — Форма публікації нової картини з кадруванням та суворими числовими межами (`price <= 75 000 €`).
+  - `/profile/admin` *(тільки `admin`)* — Панель модерації (`AdminModeration`) всередині `ProfileLayout`. Адмін бачить у `ProfileNavigation` лише вкладку `Admin` (зі збереженням мобільного виходу) і не має доступу до вкладок покупця/художника.
+- **Аліас (`/admin`):** Редіректить на `/profile/admin`. `ProtectedRoute` обчислює дефолтний маршрут редіректу динамічно за роллю, щоб уникнути циклів перенаправлень.
+- **Fallback-маршрут (`*`):** Рендерить `NotFoundPage` у `MainLayout` (`hideFooter`) із темним `Header` без блоків `PreFooter`/`Footer`.
 
-- **Повторний рендер (повернення на головну з іншої сторінки):**
-  Усі тривалі вступні анімації пропускаються. `HeroFrame` та `HeroSlider` відразу відображаються на своїх місцях. Замість базового fade-in спрацьовує shared layout анімація (`framer-motion`): маленьке `Logo` з хедера плавно перелітає та трансформується у велике `HeroLogo` по центру екрана з ефектом пружини.
+### 4. Мережевий шар, черга оновлення токенів та синхронізація сесії
 
----
+- **Підтримка `FormData` (`api.ts`):** Request-інтерцептор прибирає `application/json` для `FormData`, дозволяючи браузеру виставити multipart boundary.
+- **Черга 401 (`tokenQueue.ts`):** Паралельні запити, що отримали `401`, стають у чергу під час виконання одного `POST /users/refresh/`, після чого повторюються з новим токеном (або очищують сесію з редіректом на `/login`).
+- **Синхронізація сторів (`sessionSync.ts`):** Підписується на `useAuthStore` при старті застосунку. При вході завантажує `useProfileStore` (`/artists/profile/` або `/users/profile/` за роллю) та `useFavoritesStore` (пропускається для `admin`); при виході очищає всі користувацькі стори, включно з `useModerationStore`.
+- **Видимість помилок API:** `ProfileLayout`, `GalleryPage`, `ArtworkPage`, `ArtistProfilePage`, `SearchPage`, `FeaturedArtworks`, `ProfileFavorites` та `ProfileNotifications` відображають нормалізовані помилки через `ErrorMessage` із кнопкою повторної спроби замість порожніх станів або падінь.
 
-## 🖼️ Логіка роботи галереї (Фільтрація, Сортування, Пагінація)
+### 5. Логіка галереї, пошуку, запиту на купівлю та оптимістичних лайків
 
-Галерея побудована за концепцією **Single Source of Truth** (єдине джерело правди), яким виступає глобальний стор Zustand (`useArtworkStore`). Стан фільтрів не розкиданий по локальних компонентах, що запобігає розсинхронізації між UI та API.
+- **Галерея (`useArtworkStore` + `useGalleryFetch`):** Розділені прапорці завантаження/помилок (`isGalleryLoading`/`galleryError`, `isFeaturedLoading`/`featuredError`, `isDetailLoading`/`detailError`), активні `filters` та `sort`. `formatGalleryParams` формує query-параметри; `useGalleryFetch` кешує завантажені роботи між переходами та довантажує сторінки кнопкою `"See More"`; `fetchArtworkById` завжди підвантажує повний `ArtworkDetail`.
+- **Masonry-сітка (`ArtworkGrid`):** Балансує 2 колонки (`< 1024px`) або 3 колонки (`>= 1024px`) за сумою пропорцій (`image_height / image_width`), не змінюючи порядок сортування від сервера. На мобільних і touch-екранах hover-оверлей `ArtworkCard` залишається неактивним (`pointer-events-none`), щоб тап по картці завжди відкривав `/gallery/:id`.
+- **Запит на купівлю (`ArtworkOrderForm`):** Показує read-only прев'ю контактів профілю з `useProfileStore` (із посиланням на `/profile/settings`), надає необов'язкове поле `message` для авторизованих покупців та надсилає `{ artwork: id, message?: string }` на `POST /notifications/buy-artwork/`.
+- **Пошук (`SearchPage`):** Використовує `useDebounce(trimmedQuery, 300)` для `GET /artworks/search/?text=`. Прапорець `isSearchPending` (`isSearching || trimmedQuery !== debouncedQuery`) блокує миготіння порожнього стану, а очищення інпуту миттєво повертає `galleryArtworks`.
+- **Оптимістичні лайки (`useFavoritesStore`):** Миттєво оновлює `favoriteArtworkIds: Set<number>` в UI та автоматично відкочує зміни при помилці `POST/DELETE /favorites/`.
 
-**Сувора типізація та Константи:**
-Уся логіка спирається на файли констант (`galleryConstants.ts`) та загальні типи (`types/artwork.ts`). Фронтенд використовує ті самі типи значень (наприклад, `ArtworkCategory`, `ArtworkSort`), що й бекенд.
-*   **Як додати нове значення/фільтр у майбутньому:**
-1) Додати значення у відповідний Union-тип (бек-енд модель);
-2) Оновити список опцій у `galleryConstants.ts`;
-3) Переконатися, що утиліта-мапер `formatGalleryParams` правильно обробляє нове поле;
-4) Додати чекбокс/кнопку в UI.
+### 6. Адаптивний дизайн, доступність та анімації
 
-**Покроковий життєвий цикл (Data Flow) при роботі з фільтрами:**
-1. **Взаємодія (Клік):** Користувач відмічає категорію, змінює ціну або обирає сортування.
-2. **Оновлення Store:** Компонент викликає дію (`setFilters` або `setSort`) та зберігає нові параметри в Zustand.
-3. **Реакція (Синхронізація):** `useEffect` у `GalleryPage` помічає зміну. Він миттєво скидає скрол сторінки вгору та встановлює `page = 1` (щоб почати пошук з першої сторінки).
-4. **Трансформація (Мапер):** Перед запитом викликається хелпер `formatGalleryParams`. Він перетворює зручний для UI стан (масиви, як-от `['oil', 'acrylic']`) у формат, який чекає сервер (рядок `'oil,acrylic'`). *Розумний дефолт:* якщо зняти всі статуси (AVAILABLE/SOLD), мапер сам підставить усі можливі статуси, щоб завантажити весь каталог.
-5. **Запит до API:** Стор викликає `fetchGalleryArtworks` із параметром `append = false`. Старий масив картин очищається і перезаписується новою відповіддю від сервера.
-6. **Рендер Сітки:** `ArtworkGrid` отримує нові дані. Важливо: грід розподіляє картини по колонках (Masonry), але **не сортує їх локально**, довіряючи тому порядку, який повернув сервер.
+- **Брейкпоінти:** Mobile-first (`393px`) → `md:` (`768px`) → `lg:` (`1024px–1440px`) → `xl:` (`1280px`). Глобальні відступи задаються через `.px-global` та `.pt-header`.
+- **Fluid Scaling:** Складні сітки (`ArtworkPage`, `ArtistProfilePage`, `AdminModeration`) масштабуються між `1024px` та `1440px` за формулою `(Xpx / 1440) * 100 = Yvw` з обмежувачем `min()`, наприклад `lg:h-[min(52.08vw,750px)]`.
+- **Анімації Hero та Reduced Motion:** Перший візит запускає каскад (`HeroLogo` → `HeroFrame` → `HeroSlider`) через `useAppStore`; повторні переходи трансформують `Logo` з хедера у `HeroLogo` через shared layout (`framer-motion`). `HeroSlider`, `ArtworkOrderForm` та `ProfileNotifications` підтримують `prefers-reduced-motion` через `useReducedMotion()`.
 
-**Пагінація (Кнопка "See More"):**
-Працює за тим самим алгоритмом, але замість скидання сторінки на `1`, вона інкрементує поточну сторінку (`meta.page + 1`) і передає в `fetchGalleryArtworks` прапорець `append = true`. Це дозволяє додавати нову порцію картин у кінець існуючого масиву, не ламаючи розраховану сітку.
+### 7. Робота з MSW-моками та тестування (`Vitest` + CI)
 
-**Оптимізація повернення на сторінку (Caching & Mount Logic):**
-Щоб уникнути зайвих запитів до бекенду при поверненні з деталей картини (`/gallery/:id`) назад у галерею (`/gallery`), використовується реф-контроль у `useEffect` (`isFirstRender`, `prevFilters`, `prevSort`). Якщо компоненти вже завантажили дані в Zustand і фільтри/сортування не змінилися, початковий запит скіпається, а попередньо завантажена пагінація та масив картин зберігаються миттєво.
+- Вмикається через `VITE_USE_MOCKS=true` у `src/main.tsx`. Тестові email-префікси для входу наведені в `README.md`.
+- У `src/mocks/data/artistsData.ts` описані всі 6 художників каталогу (`id: 10..15`).
+- `src/mocks/data/moderationData.ts` та `src/mocks/handlers/moderation.ts` імітують черги модерації з живою синхронізацією: схвалення картини додає її в `MOCK_ARTWORKS` (`/gallery`), а схвалення заявки художника реєструє профіль у `MOCK_ARTISTS_DETAILS` (`/artists/:id`). Параметр `?mock_error=400` або `?mock_error=500` симулює помилки сервера через `src/mocks/utils/mockError.ts` для всіх доменних хендлерів.
+- **Юніт-тести та CI:** `npm run test` запускає набір тестів Vitest для `formatGalleryParams`, маперів статусів, `normalizeApiError`, утиліт E.164 та ізольованих потоків `useArtworkStore`. Workflow `.github/workflows/ci.yml` автоматично виконує `npm ci`, `npm run lint`, `npm run test` і `npm run build` на кожен PR та push у `develop` / `main`.
+
+### 8. API-контракти для інтеграції з бекендом
+
+#### А. Оновлення профілю та завантаження аватара (`PATCH /users/profile/` та `PATCH /artists/profile/`)
+
+- **Коли обрано новий файл аватара:** Фронтенд надсилає `multipart/form-data` (`FormData`):
+  - `avatar_url`: бінарний `File` (сервер завантажує його у Cloudinary та зберігає URL у полі `avatar_url`).
+  - Скалярні поля: `first_name`, `last_name`, `phone_number` (чистий E.164 без пробілів, макс. 15 символів), а для художників/заявників також `bio`, `style`, `statement`.
+  - Вкладені об'єкти та масиви серіалізовані через `JSON.stringify(...)`: `address` (`{ country, city, postal_code }`), а для художників/заявників — `art_categories` (`string[]`) і `social_media` (`{ instagram, twitter, telegram, facebook }`).
+- **Коли новий аватар не обрано:** Фронтенд надсилає стандартний `application/json` `PATCH` без поля `avatar_url`.
+- **Подача заявки `become-artist`:** Фронтенд валідує обов'язкові поля профілю та анкети (`first_name`, `last_name`, `address.*`, `bio`, `statement`, `style`, `>= 1` категорії), спершу зберігає профіль через `PATCH`, і лише після успіху викликає `POST /notifications/become-artist/`.
+
+#### Б. Пропонований API-контракт модерації
+
+Фронтенд-сервіс `moderationApi` (`src/services/api.ts`) використовує префікс `/moderation/`, щоб не конфліктувати із системним Django `/admin/`. Усі ендпоінти доступні лише для `role === 'admin'` (`403 Forbidden` для інших ролей) і використовують `snake_case`.
+
+- **Ендпоінти списків:**
+  - `GET /moderation/artworks/`
+  - `GET /moderation/artist-applications/`
+  - **Query-параметри:** `status` (`pending` | `approved` | `rejected`, без параметра — усі), `sort` (`date_desc` | `date_asc`), `page`, `limit`.
+  - **Відповідь:** `{ data: Artwork[] | ArtistApplication[], meta: PaginationMeta, counts?: { all, pending, approved, rejected } }`. Поле `counts` дозволяє тримати точні лічильники на всіх кнопках статусів при серверній фільтрації (за його відсутності фронтенд має локальний фолбек).
+- **Ендпоінти рішення (фінальне, без перезапису — `409 Conflict`, якщо статус не `pending`):**
+  - `PATCH /moderation/artworks/{id}/` → тіло `{ "status": "approved" | "rejected" }`, повертає `{ data: Artwork, counts? }`.
+  - `PATCH /moderation/artist-applications/{id}/` → тіло `{ "status": "approved" | "rejected" }`, повертає `{ data: ArtistApplication, counts? }`.
+- **Схема `ArtistApplication`:** `id`, `first_name`, `last_name`, `email`, `phone_number`, `avatar_url`, `address` (`country`, `city`, `postal_code`), `bio`, `statement`, `style`, `art_categories`, `social_media` (`instagram`, `twitter`, `telegram`, `facebook`), `application_status`, `created_at`.
+- **Очікувана бізнес-логіка сервера:**
+  - Схвалення картини змінює `Artwork.status` на `APPROVED` (публікація в `/artworks/`) та створює запис у `Notifications` для автора.
+  - Схвалення анкети художника змінює `User.application_status` на `APPROVED`, підвищує `User.role` до `ARTIST`, відкриває `/artists/{id}/` та створює запис у `Notifications`.

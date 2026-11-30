@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useMatch } from 'react-router-dom';
 
-import { Logo } from '@/components/ui/Logo';
+import type { HeaderTheme } from '@/constants/navigation';
+
 import { HeaderNavigation } from '@/components/layout/Header/HeaderNavigation';
 import { HeaderActions } from '@/components/layout/Header/HeaderActions';
-import { MobileMenu } from './MobileMenu';
-
-import type { HeaderTheme } from './headerConstants';
+import { MobileMenu } from '@/components/layout/Header/MobileMenu';
+import { Logo } from '@/components/ui/Logo';
 
 import BurgerIcon from '@/assets/burger-icon.svg';
 
@@ -15,11 +15,11 @@ export const Header = () => {
 
   const { pathname } = useLocation();
   const isHomePage = pathname === '/';
+  const isArtworkDetails = Boolean(useMatch('/gallery/:id'));
+  const isArtistProfile = Boolean(useMatch('/artists/:id'));
+  const isLoginPage = pathname === '/login';
 
-  const isLightMode =
-    pathname.startsWith('/gallery/')
-    || pathname.includes('login')
-    || pathname.includes('/artist');
+  const isLightMode = isArtworkDetails || isArtistProfile || isLoginPage;
   const theme: HeaderTheme = isLightMode ? 'light' : 'dark';
 
   const headerRef = useRef<HTMLElement>(null);

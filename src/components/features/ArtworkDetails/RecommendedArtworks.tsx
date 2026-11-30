@@ -41,9 +41,8 @@ export const RecommendedArtworks = ({
             .slice(0, 4);
           setArtworks(data);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
-          console.error('Failed to fetch recommended artworks:', err);
           setError('Failed to load recommendations');
         }
       } finally {
@@ -147,7 +146,7 @@ export const RecommendedArtworks = ({
     );
 
     const desktopView = (
-      <div className="relative h-full flex flex-col justify-center py-[24px] lg:py-[min(1.66vw,24px)]">
+      <div className="relative h-full flex flex-col justify-start py-[24px] lg:py-[min(1.66vw,24px)]">
         {artworks.length > 2 && (
           <div
             className={`

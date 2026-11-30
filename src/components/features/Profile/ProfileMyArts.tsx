@@ -1,47 +1,63 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 
-import type { UserDetail } from '@/types/user';
-import type { Artwork } from '@/types/artwork';
-import { artworksApi } from '@/services/api';
+import { artistsApi } from '@/services/api'; 
+import { getFullName } from '@/utils/getFullName';
 
+import { Loader } from '@/components/ui/Loader';
 import { ProfileArtsGrid } from './ProfileArtsGrid';
 
-export const ProfileMyArts = () => {
-  const { user } = useOutletContext<{ user: UserDetail | null }>();
+import type { UserDetail, UserProfile } from '@/types/user';
+import type { ArtistArtworkListItem } from '@/types/artwork';
 
-  const [artworks, setArtworks] = useState<Artwork[]>([]);
+export const ProfileMyArts = () => {
+  const { user, profile } = useOutletContext<{
+    user: UserDetail | null;
+    profile: UserProfile;
+  }>();
+
+  const [artworks, setArtworks] = useState<ArtistArtworkListItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
 
-    const fetchUserArtworks = async () => {
-      setIsLoading(true);
-      try {
-        const response = await artworksApi.getAll({
-          artist: user.id,
-          status: 'pending,approved,sold,rejected',
-        });
+    let isCancelled = false;
 
-        setArtworks(response.data);
-        console.log('user artworks:', response.data);
-      } catch (error) {
-        console.error('Failed to fetch user artworks', error);
+    const fetchArtistArtworks = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const data = await artistsApi.getArtworks();
+        if (!isCancelled) {
+          setArtworks(data);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          const message =
+            err instanceof Error ? err.message : 'Failed to load artworks';
+          setError(message);
+        }
       } finally {
-        setIsLoading(false);
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
-    fetchUserArtworks();
+    fetchArtistArtworks();
 
-    //! TODO: implement AbortController or cleanup function to prevent race conditions later
+    return () => {
+      isCancelled = true;
+    };
   }, [user]);
 
   if (!user) return null;
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
       <Link
         to="/profile/arts/new"
         className={`
@@ -49,20 +65,32 @@ export const ProfileMyArts = () => {
           border border-primary text-primary
           text-[16px] font-[500] uppercase
           transition-all hover:opacity-70 hover:bg-gray-100 duration-300
+          md:py-[14px] md:text-[18px]
+          lg:py-[16px] lg:text-[20px]
         `}
       >
         + New Art
       </Link>
 
       {isLoading ? (
-        <p>Loading...</p>
+        <Loader text="Loading artworks..." />
+      ) : error ? (
+        <div className="border border-primary p-[24px] text-center lg:border-none">
+          <p className="text-red-500 text-[12px] uppercase font-[500] tracking-[1px]">
+            {error}
+          </p>
+        </div>
       ) : artworks.length > 0 ? (
         <ProfileArtsGrid
           artworks={artworks}
-          artistName={`${user.first_name} ${user.last_name}`}
+          artistName={getFullName(
+            profile.first_name,
+            profile.last_name,
+            'User Name',
+          )}
         />
       ) : (
-        <div className="border border-primary p-[24px] text-center">
+        <div className="border border-primary p-[24px] text-center lg:border-none">
           <p className="text-primary text-[12px] uppercase font-[500] tracking-[1px]">
             You haven't uploaded any artworks yet.
           </p>

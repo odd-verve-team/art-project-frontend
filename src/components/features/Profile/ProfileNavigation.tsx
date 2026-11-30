@@ -1,32 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
+import { useAuthStore } from '@/store/useAuthStore';
 import { cn } from '@/utils/cn';
+
+import { PROFILE_TABS } from '@/constants/navigation';
+import type { UserRole } from '@/types/user';
+
 import ArrowIcon from '@/assets/social-arrow-icon.svg';
 
 // #region Constants & Styles
-const PROFILE_TABS = [
-  { name: 'My Arts', href: '/profile/arts' },
-  { name: 'Favorites', href: '/profile/favorites' },
-  { name: 'Profile Settings', href: '/profile/settings' },
-  { name: 'Prefereces & Notifications', href: '/profile/notifications' },
-];
-
 const TAB_LINK_BASE = `
   text-[12px]/[24px] font-[500] tracking-[1px] uppercase
   transition-opacity duration-300
   hover:opacity-70
+  md:text-[14px]/[24px]
+  xl:text-[16px]/[24px]
 `;
+
+const LOGOUT_BUTTON = cn(
+  TAB_LINK_BASE,
+  `w-full py-[5px] text-center cursor-pointer outline-none
+  bg-primary text-background border-t border-primary
+  hover:opacity-80`,
+);
 // #endregion
 
 export const ProfileNavigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
-  const activeTab =
-    PROFILE_TABS.find((tab) => tab.href === pathname) || PROFILE_TABS[0];
+  const user = useAuthStore((state) => state.user);
+  const role = user?.role?.toLowerCase() as UserRole | undefined;
+
+  const visibleTabs = PROFILE_TABS.filter((tab) => role ? tab.allowedRoles.includes(role) : false);
+  const activeTab = visibleTabs.find((tab) => pathname.startsWith(tab.href)) || visibleTabs[0];
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -54,20 +65,41 @@ export const ProfileNavigation = () => {
 
   const toggleMenu = () => setIsOpen((prev) => !prev);
   const closeMenu = () => setIsOpen(false);
+  const handleTabClick = (href: string, shouldCloseMenu = false) => {
+    if (shouldCloseMenu) {
+      closeMenu();
+    }
+    if (pathname === href) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const logout = useAuthStore((state) => state.logout);
+  const handleLogout = () => {
+    closeMenu();
+    navigate('/', { replace: true });
+    logout();
+  };
+
+  if (!visibleTabs.length) return null;
 
   return (
     <div
       ref={menuRef}
       className={`
         relative w-full mb-[16px] z-[100]
+        lg:mb-[48px]
       `}
     >
       <div className="flex justify-end lg:hidden">
         <button
+          type="button"
           onClick={toggleMenu}
+          aria-expanded={isOpen}
+          aria-label="Toggle profile navigation"
           className={cn(
             'flex items-center gap-[6px] outline-none',
-            TAB_LINK_BASE
+            TAB_LINK_BASE,
           )}
         >
           <img
@@ -76,7 +108,7 @@ export const ProfileNavigation = () => {
             className={cn(
               `w-[8px] h-[8px] invert transition-transform duration-300 ease-in-out`,
               '-rotate-45',
-              isOpen && 'rotate-[135deg]'
+              isOpen && 'rotate-[135deg]',
             )}
           />
           <span className="underline underline-offset-[4px]">
@@ -105,16 +137,16 @@ export const ProfileNavigation = () => {
               `}
             >
               <div className="flex flex-col items-end gap-[16px] p-[16px]">
-                {PROFILE_TABS.map((tab) => {
+                {visibleTabs.map((tab) => {
                   const isActive = activeTab === tab;
                   return (
                     <Link
                       key={tab.name}
                       to={tab.href}
-                      onClick={closeMenu}
+                      onClick={() => handleTabClick(tab.href, true)}
                       className={cn(
                         TAB_LINK_BASE,
-                        isActive && 'underline underline-offset-[4px]'
+                        isActive && 'underline underline-offset-[4px]',
                       )}
                     >
                       {tab.name}
@@ -122,10 +154,36 @@ export const ProfileNavigation = () => {
                   );
                 })}
               </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className={LOGOUT_BUTTON}
+              >
+                log out
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
+      <nav className="hidden lg:flex lg:items-center lg:justify-between">
+        {visibleTabs.map((tab) => {
+          const isActive = activeTab === tab;
+          return (
+            <Link
+              key={tab.name}
+              to={tab.href}
+              onClick={() => handleTabClick(tab.href)}
+              className={cn(
+                TAB_LINK_BASE,
+                isActive && 'underline underline-offset-[4px]',
+              )}
+            >
+              {tab.name}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 };

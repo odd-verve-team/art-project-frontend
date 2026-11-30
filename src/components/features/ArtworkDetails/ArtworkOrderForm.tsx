@@ -1,27 +1,28 @@
-import type { SyntheticEvent } from 'react';
-import { motion } from 'framer-motion';
+import { useState, type SyntheticEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 
+import { notificationsApi } from '@/services/api';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useProfileStore } from '@/store/useProfileStore';
+import { getFullName } from '@/utils/getFullName';
 import { cn } from '@/utils/cn';
+
 import type { Artwork } from '@/types/artwork';
 
 // #region Constants & Styles
-const FORM_FIELDS = [
-  { name: 'fullName', type: 'text', placeholder: 'full name', required: true },
-  { name: 'email', type: 'email', placeholder: 'email', required: true },
-  { name: 'phone', type: 'tel', placeholder: 'phone number', required: false },
-];
+const LABEL_CLASS =
+  'text-muted text-[10px]/[16px] font-[500] uppercase tracking-[1px] shrink-0';
 
-const INPUT_CLASS = `
-  w-full pb-[2px] bg-transparent border-b border-primary 
-  text-primary text-[10px] font-[500] uppercase outline-none
-  focus:border-primary/50 transition-colors
-  placeholder:text-muted placeholder:text-[10px] placeholder:font-[500] placeholder:tracking-[1px]
+const VALUE_CLASS =
+  'text-[12px]/[18px] font-[500] uppercase tracking-[0.5px] text-right break-words';
+
+const TEXTAREA_CLASS = `
+  w-full min-h-[76px] p-[10px_12px] bg-transparent border border-primary/40
+  text-primary text-[12px]/[18px] font-[400] outline-none resize-y
+  focus:border-primary focus-visible:ring-1 focus-visible:ring-primary transition-colors
+  placeholder:text-muted placeholder:text-[11px] disabled:opacity-50
 `;
-
-const TEXTAREA_CLASS = cn(
-  INPUT_CLASS,
-  'min-h-[70px] p-[8px] border resize-none lg:h-full',
-);
 // #endregion
 
 interface Props {
@@ -30,18 +31,62 @@ interface Props {
 }
 
 export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
+  const shouldReduceMotion = useReducedMotion();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const profile = useProfileStore((state) => state.profile);
+
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const { id, title, image_url: image } = artwork;
 
-  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
+  const fullName = getFullName(profile?.first_name, profile?.last_name);
+  const email = profile?.email || user?.email || '';
+  const phone = profile?.phone_number || '';
+  const cityCountry = [profile?.address?.city, profile?.address?.country]
+    .filter(Boolean)
+    .join(', ');
+
+  const profilePreviewRows = [
+    { label: 'full name', value: fullName },
+    { label: 'email', value: email },
+    { label: 'phone', value: phone },
+    { label: 'location', value: cityCountry },
+  ];
+
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    formData.append('artwork_id', id.toString());
-    const data = Object.fromEntries(formData.entries());
-    const params = new URLSearchParams(
-      data as Record<string, string>,
-    ).toString();
-    window.open(`/fake-order?${params}`, '_blank');
-    e.currentTarget.reset();
+
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: { from: `${location.pathname}#order-form` },
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setIsSuccess(false);
+    setErrorMessage(null);
+
+    try {
+      await notificationsApi.buyArtwork(id, message);
+      setIsSuccess(true);
+      setMessage('');
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Failed to send purchase request';
+      setErrorMessage(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -61,8 +106,12 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
       >
         <motion.div
           className="flex shrink-0"
-          animate={{ x: ['0%', '-50%'] }}
-          transition={{ repeat: Infinity, ease: 'linear', duration: 10 }}
+          animate={shouldReduceMotion ? undefined : { x: ['0%', '-50%'] }}
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { repeat: Infinity, ease: 'linear', duration: 10 }
+          }
         >
           {[0, 1, 2, 3].map((i) => (
             <span
@@ -94,29 +143,81 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
         >
           <div
             className={`
-              flex flex-col gap-[32px] mt-[25px]
+              flex flex-col justify-between gap-[24px] mt-[12px]
               lg:flex-1 lg:mt-0 lg:mr-[min(5.55vw,80px)]
             `}
           >
-            {FORM_FIELDS.map((input) => (
-              <div key={input.name} className="relative w-full">
-                <input
-                  type={input.type}
-                  name={input.name}
-                  required={input.required}
-                  placeholder={input.placeholder}
-                  className={INPUT_CLASS}
-                />
-                {input.required && (
-                  <span className="absolute right-0 top-0 text-[24px]">*</span>
-                )}
+            {isAuthenticated ? (
+              <>
+                <div className="flex flex-col gap-[16px]">
+                  <span className="text-[12px]/[18px] font-[500] uppercase tracking-[1px] text-primary">
+                    Buyer Contact Details
+                  </span>
+
+                  <div className="flex flex-col border-t border-primary/20">
+                    {profilePreviewRows.map((row) => (
+                      <div
+                        key={row.label}
+                        className="flex items-baseline justify-between gap-[16px] py-[10px] border-b border-primary/20"
+                      >
+                        <span className={LABEL_CLASS}>{row.label}</span>
+                        <span
+                          className={cn(
+                            VALUE_CLASS,
+                            row.value ? 'text-primary' : 'text-muted',
+                          )}
+                        >
+                          {row.value || 'Not specified'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-[8px]">
+                  <label
+                    htmlFor="order-inquiry-message"
+                    className={LABEL_CLASS}
+                  >
+                    Message to the artist (optional)
+                  </label>
+                  <textarea
+                    id="order-inquiry-message"
+                    name="message"
+                    rows={3}
+                    maxLength={1000}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Write a short note or question for the artist..."
+                    disabled={isSubmitting || isSuccess}
+                    className={TEXTAREA_CLASS}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-[8px]">
+                  <p className="text-[11px]/[16px] font-[300] text-muted">
+                    These contact details from your profile will be shared with
+                    the artist when you submit an inquiry.
+                  </p>
+                  <Link
+                    to="/profile/settings"
+                    className="w-fit text-[11px]/[16px] font-[500] uppercase tracking-[1px] text-primary underline underline-offset-[4px] hover:opacity-70 transition-opacity"
+                  >
+                    Update contact details
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col justify-center gap-[12px] h-full py-[16px]">
+                <span className="text-[12px]/[18px] font-[500] uppercase tracking-[1px] text-primary">
+                  Sign in required
+                </span>
+                <p className="text-[13px]/[20px] font-[300] text-muted max-w-[440px]">
+                  Please sign in to submit a purchase inquiry. Your profile
+                  contact details will be shared directly with the artist.
+                </p>
               </div>
-            ))}
-            <textarea
-              name="message"
-              placeholder="message"
-              className={TEXTAREA_CLASS}
-            />
+            )}
           </div>
 
           <div
@@ -127,38 +228,85 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
           >
             <div
               className={`
-                flex items-end gap-[15px]
-                lg:flex-col lg:items-center lg:justify-center lg:h-full lg:gap-[16px] lg:pb-[24px]
+                flex flex-col items-center justify-center gap-[12px]
+                md:gap-[14px]
+                lg:h-full lg:gap-[16px] lg:pb-[24px]
               `}
             >
               <img
                 src={image}
                 alt={title}
                 className={`
-                  w-auto h-auto object-contain max-w-[140px] max-h-[180px] 
+                  w-auto h-auto object-contain max-w-[180px] max-h-[200px]
+                  md:max-w-[220px] md:max-h-[220px]
                   lg:max-w-full lg:max-h-[min(16.66vw,240px)] lg:object-center
                 `}
               />
               <span
                 className={`
-                  text-[12px] font-[300] shrink-0
-                  lg:text-[min(1.11vw,16px)] lg:text-center
+                  text-[12px]/[18px] font-[300] text-center break-words max-w-full
+                  md:text-[14px]/[20px]
+                  lg:text-[min(1.11vw,16px)] lg:leading-normal
                 `}
               >
                 Artwork: "{title}"
               </span>
             </div>
 
-            <button 
-              type="submit" 
-              className={`
-                w-full py-[10px] bg-primary text-background 
-                text-[16px] font-[500] uppercase tracking-[1px]
-                hover:opacity-80 transition-opacity duration-300 cursor-pointer
-              `}
-            >
-              send
-            </button>
+            <div className="flex flex-col gap-[10px] w-full">
+              {isAuthenticated ? (
+                <button
+                  type="submit"
+                  disabled={isSubmitting || isSuccess}
+                  className={`
+                    w-full py-[10px] bg-primary text-background 
+                    text-[16px] font-[500] uppercase tracking-[1px]
+                    hover:opacity-80 transition-opacity duration-300 cursor-pointer
+                    disabled:opacity-50 disabled:cursor-not-allowed
+                  `}
+                >
+                  {isSubmitting
+                    ? 'sending...'
+                    : isSuccess
+                      ? 'request sent'
+                      : 'send'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate('/login', {
+                      state: { from: `${location.pathname}#order-form` },
+                    })
+                  }
+                  className={`
+                    w-full py-[10px] bg-primary text-background 
+                    text-[16px] font-[500] uppercase tracking-[1px]
+                    hover:opacity-80 transition-opacity duration-300 cursor-pointer
+                  `}
+                >
+                  sign in to inquire
+                </button>
+              )}
+
+              {isSuccess && (
+                <p
+                  role="status"
+                  className="text-[12px] uppercase tracking-wide font-[400] text-center"
+                >
+                  Request sent! The artist has been notified.
+                </p>
+              )}
+
+              {errorMessage && (
+                <p
+                  role="alert"
+                  className="text-[12px] text-red-500 font-[400] text-center"
+                >
+                  {`${errorMessage}.`}
+                </p>
+              )}
+            </div>
           </div>
         </form>
       </div>

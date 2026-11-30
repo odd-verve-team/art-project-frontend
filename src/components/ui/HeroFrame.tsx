@@ -17,7 +17,7 @@ export const HeroFrame = () => {
           className={`
             absolute 
             top-1/2 -translate-y-1/2
-            h-[clamp(200px,38svh,380px)]
+            h-[calc(clamp(100px,25svh,270px)+84px)] md:h-[clamp(200px,38svh,380px)]
             left-[clamp(50px,28%,405px)] right-[clamp(50px,28%,405px)]
           `}
           initial={isFirstVisit ? { opacity: 0 } : false}

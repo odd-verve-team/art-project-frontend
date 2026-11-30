@@ -2,42 +2,45 @@ import {
   motion,
   useMotionValue,
   useTransform,
+  useReducedMotion,
   animate,
   type PanInfo,
 } from 'framer-motion';
-import { heroSlides } from './sliderData';
-import { SliderIndicator } from './SliderIndicator';
-import { SpeedControl } from './SpeedControl';
 import { useEffect, useRef, useCallback, useState } from 'react';
+
 import { useAppStore } from '@/store/useAppStore';
+import { HERO_SLIDES } from '@/constants/home';
+
+import { SpeedControl } from './SpeedControl';
+import { SliderIndicator } from './SliderIndicator';
 
 const BASE_DURATION = 10;
 const SLIDER_DELAY = 1.5;
 const CONTROLS_DELAY = 0.2;
+const SLIDE_COPIES = [0, 1, 2, 3] as const;
+const REPEAT_COUNT = SLIDE_COPIES.length;
 
 export const HeroSlider = () => {
-  const [isFirstVisit] = useState(
-    () => !useAppStore.getState().heroAnimated,
-  );
+  const shouldReduceMotion = useReducedMotion();
+  const [isFirstVisit] = useState(() => !useAppStore.getState().heroAnimated);
+  const skipEntrance = !isFirstVisit || Boolean(shouldReduceMotion);
 
-  const totalSlides = heroSlides.length;
+  const totalSlides = HERO_SLIDES.length;
   const progress = useMotionValue(0);
-  const entranceX = useMotionValue(isFirstVisit ? window.innerWidth : 0);
+  const entranceX = useMotionValue(skipEntrance ? 0 : window.innerWidth);
 
   const controlsRef = useRef<ReturnType<typeof animate> | null>(null);
   const entranceRef = useRef<ReturnType<typeof animate> | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const isEntranceDone = useRef(!isFirstVisit);
+  const isEntranceDone = useRef(skipEntrance);
 
   const [speed, setSpeed] = useState(1);
-  const [showControls, setShowControls] = useState(!isFirstVisit);
-
+  const [showControls, setShowControls] = useState(skipEntrance);
 
   const scrollX = useTransform(progress, (p) => {
     const normalized = ((p % totalSlides) + totalSlides) % totalSlides;
-    return `${-(normalized / totalSlides) * 50}%`;
+    return `${-(normalized / totalSlides) * (100 / REPEAT_COUNT)}%`;
   });
-
 
   const stopAutoScroll = useCallback(() => {
     controlsRef.current?.stop();
@@ -45,6 +48,7 @@ export const HeroSlider = () => {
 
   const startAutoScroll = useCallback(() => {
     controlsRef.current?.stop();
+    if (shouldReduceMotion) return;
 
     const current = progress.get();
     const normalized = ((current % totalSlides) + totalSlides) % totalSlides;
@@ -65,14 +69,13 @@ export const HeroSlider = () => {
         });
       },
     });
-  }, [progress, totalSlides, speed]);
-
+  }, [progress, totalSlides, speed, shouldReduceMotion]);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
-    if (!isFirstVisit) {
+    if (skipEntrance) {
       isEntranceDone.current = true;
       return;
     }
@@ -84,8 +87,8 @@ export const HeroSlider = () => {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const viewportWidth = window.innerWidth;
-          const halfTrackWidth = track.scrollWidth / 2;
-          const autoScrollSpeed = halfTrackWidth / BASE_DURATION;
+          const singleSetWidth = track.scrollWidth / REPEAT_COUNT;
+          const autoScrollSpeed = singleSetWidth / BASE_DURATION;
           const entranceDuration = viewportWidth / autoScrollSpeed;
 
           const elapsed = (Date.now() - startTime) / 1000;
@@ -142,7 +145,6 @@ export const HeroSlider = () => {
     return () => controlsRef.current?.stop();
   }, [startAutoScroll]);
 
-
   const handleSliderPanStart = () => {
     if (!isEntranceDone.current) return;
     stopAutoScroll();
@@ -150,8 +152,8 @@ export const HeroSlider = () => {
 
   const handleSliderPan = (_event: PointerEvent, info: PanInfo) => {
     if (!isEntranceDone.current || !trackRef.current) return;
-    const halfWidth = trackRef.current.scrollWidth / 2;
-    const deltaProgress = (-info.delta.x / halfWidth) * totalSlides;
+    const singleSetWidth = trackRef.current.scrollWidth / REPEAT_COUNT;
+    const deltaProgress = (-info.delta.x / singleSetWidth) * totalSlides;
     progress.set(progress.get() + deltaProgress);
   };
 
@@ -163,8 +165,9 @@ export const HeroSlider = () => {
   return (
     <>
       <motion.div
-        className="w-full z-0 absolute top-1/2 -translate-y-1/2 overflow-hidden cursor-grab active:cursor-grabbing"
+        className="w-full z-0 absolute top-1/2 -translate-y-1/2 overflow-hidden select-none cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'none' }}
+        onDragStart={(e) => e.preventDefault()}
         onPanStart={handleSliderPanStart}
         onPan={handleSliderPan}
         onPanEnd={handleSliderPanEnd}
@@ -175,24 +178,20 @@ export const HeroSlider = () => {
             className="w-max flex items-center"
             style={{ x: scrollX, willChange: 'transform' }}
           >
-            {heroSlides.map((slide) => (
-              <img
-                key={slide.id}
-                src={slide.image}
-                alt={slide.alt}
-                className="w-auto h-[clamp(100px,25svh,270px)] mr-[clamp(8px,1vw,16px)] object-cover shrink-0 select-none pointer-events-none"
-                draggable={false}
-              />
-            ))}
-            {heroSlides.map((slide) => (
-              <img
-                key={`dup-${slide.id}`}
-                src={slide.image}
-                alt={slide.alt}
-                className="w-auto h-[clamp(100px,25svh,270px)] mr-[clamp(8px,1vw,16px)] object-cover shrink-0 select-none pointer-events-none"
-                draggable={false}
-              />
-            ))}
+            {SLIDE_COPIES.map((copyIndex) =>
+              HERO_SLIDES.map((slide) => (
+                <img
+                  key={`${copyIndex}-${slide.id}`}
+                  src={slide.image}
+                  alt={copyIndex === 0 ? slide.alt : ''}
+                  aria-hidden={copyIndex > 0 ? true : undefined}
+                  loading="eager"
+                  decoding="sync"
+                  className="w-auto h-[clamp(100px,25svh,270px)] mr-[clamp(8px,1vw,16px)] object-cover shrink-0 select-none pointer-events-none"
+                  draggable={false}
+                />
+              )),
+            )}
           </motion.div>
         </motion.div>
       </motion.div>
@@ -204,12 +203,12 @@ export const HeroSlider = () => {
             totalSlides={totalSlides}
             onScrubStart={stopAutoScroll}
             onScrubEnd={startAutoScroll}
-            skipAnimation={!isFirstVisit}
+            skipAnimation={skipEntrance}
           />
           <SpeedControl
             speed={speed}
             onSpeedChange={setSpeed}
-            skipAnimation={!isFirstVisit}
+            skipAnimation={skipEntrance}
           />
         </>
       )}

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 
+import { useAuthStore } from '@/store/useAuthStore';
 import { useArtworkStore } from '@/store/useArtworkStore';
-import { Loader } from '@/components/ui/Loader';
 
 import { ArtworkImage } from '@/components/features/ArtworkDetails/ArtworkImage';
 import { ArtworkInfo } from '@/components/features/ArtworkDetails/ArtworkInfo';
@@ -10,31 +10,60 @@ import { RecommendedArtworks } from '@/components/features/ArtworkDetails/Recomm
 import { ArtworkDescription } from '@/components/features/ArtworkDetails/ArtworkDescription';
 import { ArtworkOrderForm } from '@/components/features/ArtworkDetails/ArtworkOrderForm';
 import { ArtworkAuthorInfo } from '@/components/features/ArtworkDetails/ArtworkAuthorInfo';
+
+import { Loader } from '@/components/ui/Loader';
 import { BackButton } from '@/components/ui/BackButton';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 export const ArtworkPage = () => {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const currentArtwork = useArtworkStore((state) => state.currentArtwork);
   const fetchArtworkById = useArtworkStore((state) => state.fetchArtworkById);
   const clearCurrentArtwork = useArtworkStore((state) => state.clearCurrentArtwork);
-  const isLoading = useArtworkStore((state) => state.isLoading);
-  const error = useArtworkStore((state) => state.error);
+  const isLoading = useArtworkStore((state) => state.isDetailLoading);
+  const error = useArtworkStore((state) => state.detailError);
 
   useEffect(() => {
     if (id) fetchArtworkById(Number(id));
     return () => clearCurrentArtwork();
   }, [id, fetchArtworkById, clearCurrentArtwork]);
 
+  useEffect(() => {
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      currentArtwork &&
+      currentArtwork.status !== 'sold' &&
+      location.hash === '#order-form'
+    ) {
+      const formElement = document.getElementById('order-form');
+      if (formElement) {
+        formElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [isLoading, isAuthenticated, currentArtwork, location.hash]);
+
   if (isLoading) {
     return <Loader />;
   }
 
   if (error || !currentArtwork) {
-    return <p>{error || 'Artwork not found'}</p>;
+    return (
+      <ErrorMessage
+        title="Unable to load artwork"
+        message={error || 'The artwork you are looking for could not be found.'}
+        onRetry={id ? () => void fetchArtworkById(Number(id)) : undefined}
+        actionLabel="Back to Gallery"
+        actionTo="/gallery"
+      />
+    );
   }
 
-  const { title } = currentArtwork;
+  const { title, status } = currentArtwork;
+  const isSold = status === 'sold';
 
   return (
     <div
@@ -88,7 +117,7 @@ export const ArtworkPage = () => {
             `}
           />
           <ArtworkAuthorInfo
-            artistId={currentArtwork.artist.id}
+            artist={currentArtwork.artist}
             className={`
               order-4
               lg:order-none lg:h-[min(40.97vw,590px)]
@@ -127,12 +156,14 @@ export const ArtworkPage = () => {
         </div>
       </div>
 
-      <ArtworkOrderForm
-        artwork={currentArtwork}
-        className={`
-          lg:max-w-[1440px] lg:mx-auto
-        `}
-      />
+      {!isSold && (
+        <ArtworkOrderForm
+          artwork={currentArtwork}
+          className={`
+            lg:max-w-[1440px] lg:mx-auto
+          `}
+        />
+      )}
     </div>
   );
 };
