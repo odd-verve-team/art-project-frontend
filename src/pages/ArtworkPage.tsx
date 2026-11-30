@@ -31,7 +31,13 @@ export const ArtworkPage = () => {
   }, [id, fetchArtworkById, clearCurrentArtwork]);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated && currentArtwork && location.hash === '#order-form') {
+    if (
+      !isLoading &&
+      isAuthenticated &&
+      currentArtwork &&
+      currentArtwork.status !== 'sold' &&
+      location.hash === '#order-form'
+    ) {
       const formElement = document.getElementById('order-form');
       if (formElement) {
         formElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -47,7 +53,8 @@ export const ArtworkPage = () => {
     return <p>{error || 'Artwork not found'}</p>;
   }
 
-  const { title } = currentArtwork;
+  const { title, status } = currentArtwork;
+  const isSold = status === 'sold';
 
   return (
     <div
@@ -140,12 +147,14 @@ export const ArtworkPage = () => {
         </div>
       </div>
 
-      <ArtworkOrderForm
-        artwork={currentArtwork}
-        className={`
-          lg:max-w-[1440px] lg:mx-auto
-        `}
-      />
+      {!isSold && (
+        <ArtworkOrderForm
+          artwork={currentArtwork}
+          className={`
+            lg:max-w-[1440px] lg:mx-auto
+          `}
+        />
+      )}
     </div>
   );
 };

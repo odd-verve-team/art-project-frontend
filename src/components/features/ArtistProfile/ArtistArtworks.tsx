@@ -42,6 +42,7 @@ export const ArtistArtworks = ({
         className={`
           border-b border-primary -mx-global px-global
           lg:mx-0 lg:px-0 lg:border-b-0
+          ${variant === 'mobile' ? 'lg:hidden' : 'hidden lg:block'}
           ${className}
         `}
       >

@@ -1,4 +1,5 @@
 import { getFullName } from '@/utils/getFullName';
+import { handleAvatarError } from '@/utils/handleAvatarError';
 import { DEFAULT_AVATAR } from '@/constants/common';
 import type { ArtistDetail } from '@/types/artist';
 
@@ -44,6 +45,7 @@ export const ArtistPortrait = ({ artist, className = '' }: Props) => {
         <img
           src={image}
           alt={name}
+          onError={handleAvatarError}
           className={`
             max-w-full max-h-full object-contain
             lg:w-full lg:h-full

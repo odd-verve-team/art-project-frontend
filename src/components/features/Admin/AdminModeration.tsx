@@ -37,6 +37,7 @@ export const AdminModeration = () => {
   } = useModerationStore();
 
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const listTopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,6 +68,11 @@ export const AdminModeration = () => {
   const handleTabChange = (tab: ModerationTab) => {
     setExpandedId(null);
     setActiveTab(tab);
+
+    const sectionTop = sectionRef.current?.getBoundingClientRect().top ?? 0;
+    if (sectionTop < 0) {
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleStatusChange = (status: ModerationStatusFilter) => {
@@ -107,8 +113,9 @@ export const AdminModeration = () => {
 
   return (
     <section
+      ref={sectionRef}
       id="admin-moderation"
-      className="border border-primary p-[16px_8px] md:p-[24px] lg:border-none lg:p-0"
+      className="scroll-mt-[24px] border border-primary p-[16px_8px] md:p-[24px] lg:border-none lg:p-0"
     >
       <ModerationHeader
         activeTab={activeTab}

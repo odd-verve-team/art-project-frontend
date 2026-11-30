@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useNotificationsStore } from '@/store/useNotificationsStore';
 import { Loader } from '@/components/ui/Loader';
 
@@ -21,8 +22,8 @@ const TITLE_CLASS = cn(
 
 const CONTENT_CLASS = cn(
   TEXT_BASE,
-  'mt-[24px] mb-[12px] text-primary text-[10px]/[16px] font-[300]',
-  'md:mt-[16px] md:pl-[48px] md:text-[11px]/[18px]',
+  'pt-[24px] pb-[12px] text-primary text-[10px]/[16px] font-[300] whitespace-pre-line',
+  'md:pt-[16px] md:pl-[48px] md:text-[11px]/[18px]',
   'lg:pl-[56px] lg:text-[12px]/[20px]',
 );
 // #endregion
@@ -96,18 +97,37 @@ export const ProfileNotifications = () => {
                 <img
                   src={ArrowIcon}
                   aria-hidden="true"
-                  className={`
-                    w-[8px] h-[8px] mt-[8px] shrink-0 invert transition-transform duration-200
-                    ${isOpen ? 'rotate-135' : '-rotate-45'}
-                  `}
+                  className={cn(
+                    'w-[8px] h-[8px] mt-[8px] shrink-0 invert transition-transform duration-300 ease-in-out',
+                    '-rotate-45',
+                    isOpen && 'rotate-[135deg]',
+                  )}
                 />
               )}
             </div>
           </div>
 
-          {isOpen && item.message_body && (
-            <div className={CONTENT_CLASS}>{item.message_body}</div>
-          )}
+          <AnimatePresence initial={false}>
+            {isOpen && item.message_body && (
+              <motion.div
+                key={`notification-body-${index}`}
+                initial={{ height: 0, opacity: 0 }}
+                animate={{
+                  height: 'auto',
+                  opacity: 1,
+                  transition: { duration: 0.25, ease: 'easeInOut' },
+                }}
+                exit={{
+                  height: 0,
+                  opacity: 0,
+                  transition: { duration: 0.2, ease: 'easeOut' },
+                }}
+                className="w-full overflow-hidden"
+              >
+                <div className={CONTENT_CLASS}>{item.message_body}</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       );
     });

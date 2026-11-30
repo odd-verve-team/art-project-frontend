@@ -16,6 +16,7 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
 
   const size = `${artwork.painting_width}x${artwork.painting_height} cm`;
   const price = Number(artwork.price).toLocaleString('de-DE');
+  const isSold = artwork.status === 'sold';
 
   const specs = [
     {
@@ -130,18 +131,30 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={scrollToForm}
-            className={`
-              bg-primary text-background p-[10px_45px_10px_45px]
-              text-[16px]/[24px] font-[500] tracking-[1px] uppercase
-              hover:opacity-80 transition-opacity duration-300 cursor-pointer
-              lg:py-[min(0.69vw,10px)] lg:px-[min(1.87vw,27px)] lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)]
-            `}
-          >
-            buy
-          </button>
+          {isSold ? (
+            <span
+              className={`
+                border border-primary px-[24px] py-[10px]
+                text-[14px]/[24px] font-[500] tracking-[1px] uppercase text-muted
+                lg:py-[min(0.69vw,10px)] lg:px-[min(1.87vw,27px)] lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)]
+              `}
+            >
+              sold
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={scrollToForm}
+              className={`
+                bg-primary text-background p-[10px_45px_10px_45px]
+                text-[16px]/[24px] font-[500] tracking-[1px] uppercase
+                hover:opacity-80 transition-opacity duration-300 cursor-pointer
+                lg:py-[min(0.69vw,10px)] lg:px-[min(1.87vw,27px)] lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)]
+              `}
+            >
+              buy
+            </button>
+          )}
         </div>
       </div>
     </section>

@@ -34,7 +34,7 @@ export const MANIFESTO_IMAGES = [
     alt: 'Art 1',
     className: `${IMG_BASE} z-0
       w-[clamp(55px,7vw,110px)]
-      top-[8%] left-[44%]
+      top-[-26%] left-[62%]
       md:top-[clamp(5px,3%,30px)] md:left-[28%]`,
   },
   {
@@ -42,7 +42,7 @@ export const MANIFESTO_IMAGES = [
     alt: 'Art 2',
     className: `${IMG_BASE} z-0
       w-[clamp(45px,5.5vw,90px)]
-      top-[-2%] right-[-1%]
+      top-[-18%] right-[0%]
       md:top-[clamp(0px,5vw,80px)] md:right-[clamp(40px,12%,180px)]`,
   },
   {
@@ -50,15 +50,15 @@ export const MANIFESTO_IMAGES = [
     alt: 'Art 3',
     className: `${IMG_BASE} z-20
       w-[clamp(25px,3.5vw,55px)]
-      top-[50%] left-[30%]
-      md:left-[40%]`,
+      top-[46%] left-[74%]
+      md:top-[50%] md:left-[40%]`,
   },
   {
     src: art4,
     alt: 'Art 4',
-    className: `${IMG_BASE} z-20
+    className: `${IMG_BASE} z-0 md:z-20
       w-[clamp(40px,6.5vw,100px)]
-      bottom-[3%] left-[6%]
+      bottom-[-32%] left-[4%]
       md:bottom-[clamp(-25px,-1.5vw,0px)] md:left-[10%]`,
   },
   {
@@ -66,7 +66,7 @@ export const MANIFESTO_IMAGES = [
     alt: 'Art 5',
     className: `${IMG_BASE} z-0
       w-[clamp(55px,9vw,130px)]
-      bottom-[0%] right-[9%]
+      bottom-[-30%] right-[8%]
       md:bottom-[clamp(-50px,-2.5vw,0px)] md:right-[24%]`,
   },
 ];
