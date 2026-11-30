@@ -27,7 +27,7 @@ export const GalleryToolbar = () => {
   const setFilters = useArtworkStore((state) => state.setFilters);
   const sort = useArtworkStore((state) => state.sort);
   const setSort = useArtworkStore((state) => state.setSort);
-  const isLoading = useArtworkStore((state) => state.isLoading);
+  const isLoading = useArtworkStore((state) => state.isGalleryLoading);
 
   return (
     <div

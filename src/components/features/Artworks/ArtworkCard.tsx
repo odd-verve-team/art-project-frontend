@@ -88,9 +88,15 @@ export const ArtworkCard = ({ artwork }: { artwork: Artwork | ArtistArtworkMin }
           <button
             type="button"
             onClick={handleFavoriteClick}
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            aria-pressed={isFavorite}
             className="p-[5px] cursor-pointer transition-transform duration-300 ease-in-out hover:scale-110"
           >
-            <img src={isFavorite ? HeartActiveIcon : HeartIcon} alt="Add to favourite" />
+            <img
+              src={isFavorite ? HeartActiveIcon : HeartIcon}
+              alt=""
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import type { UserProfile } from './user';
+import type { ArtworkCategory } from './artwork';
 
 export interface SocialMedia {
   instagram: string | null;
@@ -49,5 +50,6 @@ export interface ArtistProfile extends UserProfile {
   bio: string | null;
   style: string | null;
   statement: string | null;
+  art_categories?: ArtworkCategory[];
   social_media: SocialMedia;
 }

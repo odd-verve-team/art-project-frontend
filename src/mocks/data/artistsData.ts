@@ -1,4 +1,4 @@
-import type { UserProfile } from '@/types/user';
+import type { Address, UserProfile } from '@/types/user';
 import type { ArtistArtworkMin, ArtistDetail } from '@/types/artist';
 import { MOCK_ARTWORKS } from './artworksData';
 
@@ -177,13 +177,28 @@ export let mockUserProfile: UserProfile = {
   },
 };
 
-export const updateMockUserProfile = (data: Partial<UserProfile>) => {
+export const updateMockUserProfile = (data: Record<string, unknown>) => {
+  const incomingAddress =
+    data.address && typeof data.address === 'object'
+      ? (data.address as Partial<Address>)
+      : null;
+
+  const nextAddress: Address | undefined = incomingAddress
+    ? {
+        country:
+          incomingAddress.country ?? mockUserProfile.address?.country ?? '',
+        city: incomingAddress.city ?? mockUserProfile.address?.city ?? '',
+        postal_code:
+          incomingAddress.postal_code ??
+          mockUserProfile.address?.postal_code ??
+          '',
+      }
+    : mockUserProfile.address;
+
   mockUserProfile = {
     ...mockUserProfile,
-    ...data,
-    address: data.address
-      ? { ...mockUserProfile.address, ...data.address }
-      : mockUserProfile.address,
+    ...(data as Partial<UserProfile>),
+    address: nextAddress,
   };
   return mockUserProfile;
 };

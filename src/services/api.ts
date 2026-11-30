@@ -173,7 +173,9 @@ export const profileApi = {
     return response.data;
   },
 
-  updateProfile: async (data: Partial<UserProfile>): Promise<UserProfile> => {
+  updateProfile: async (
+    data: FormData | Partial<ArtistProfile>,
+  ): Promise<UserProfile> => {
     const response = await api.patch('/users/profile/', data);
     return response.data;
   },
@@ -186,7 +188,7 @@ export const artistsApi = {
   },
 
   updateProfile: async (
-    data: Partial<ArtistProfile>,
+    data: FormData | Partial<ArtistProfile>,
   ): Promise<ArtistProfile> => {
     const response = await api.patch('/artists/profile/', data);
     return response.data;
@@ -251,8 +253,12 @@ export const notificationsApi = {
     return response.data;
   },
 
-  buyArtwork: async (artworkId: number): Promise<void> => {
-    await api.post('/notifications/buy-artwork/', { artwork: artworkId });
+  buyArtwork: async (artworkId: number, message?: string): Promise<void> => {
+    const trimmedMessage = message?.trim();
+    await api.post('/notifications/buy-artwork/', {
+      artwork: artworkId,
+      ...(trimmedMessage ? { message: trimmedMessage } : {}),
+    });
   },
 
   becomeArtist: async (): Promise<void> => {

@@ -3,11 +3,13 @@ import { useEffect, useRef } from 'react';
 import { ArtworkGrid } from './ArtworkGrid';
 import { Link } from 'react-router-dom';
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 export const FeaturedArtworks = () => {
   const featuredArtworks = useArtworkStore((state) => state.featuredArtworks);
   const fetchFeaturedArtworks = useArtworkStore((state) => state.fetchFeaturedArtworks);
-  const isLoading = useArtworkStore((state) => state.isLoading);
+  const isLoading = useArtworkStore((state) => state.isFeaturedLoading);
+  const error = useArtworkStore((state) => state.featuredError);
 
   const isMounted = useRef(false);
 
@@ -24,6 +26,13 @@ export const FeaturedArtworks = () => {
       <div className="border-[1px] border-primary px-[8px] py-[16px] md:p-[32px]">
         {isInitialLoading ? (
           <Loader text="Loading featured artworks..." />
+        ) : error && featuredArtworks.length === 0 ? (
+          <ErrorMessage
+            compact
+            title="Failed to load featured artworks"
+            message={error}
+            onRetry={() => void fetchFeaturedArtworks()}
+          />
         ) : (
           <ArtworkGrid artworks={featuredArtworks} />
         )}

@@ -8,6 +8,7 @@ import {
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ProfileLayout } from '@/components/layout/ProfileLayout';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
+import { RouteErrorBoundary } from '@/components/layout/RouteErrorBoundary';
 import { HomePage } from '@/pages/HomePage';
 import { GalleryPage } from '@/pages/GalleryPage';
 import { ArtworkPage } from '@/pages/ArtworkPage';
@@ -27,10 +28,18 @@ export const router = createBrowserRouter(
   createRoutesFromElements(
     <>
       {/* Standalone Auth Route */}
-      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/login"
+        element={<LoginPage />}
+        errorElement={<RouteErrorBoundary />}
+      />
 
       {/* Main Layout Routes */}
-      <Route path="/" element={<MainLayout />}>
+      <Route
+        path="/"
+        element={<MainLayout />}
+        errorElement={<RouteErrorBoundary />}
+      >
         {/* Public Routes */}
         <Route index element={<HomePage />} />
         <Route path="gallery" element={<GalleryPage />} />
@@ -109,7 +118,10 @@ export const router = createBrowserRouter(
       </Route>
 
       {/* Fallback Route */}
-      <Route element={<MainLayout hideFooter />}>
+      <Route
+        element={<MainLayout hideFooter />}
+        errorElement={<RouteErrorBoundary />}
+      >
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </>,

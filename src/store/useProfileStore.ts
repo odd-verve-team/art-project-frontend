@@ -20,7 +20,7 @@ const initialState: ProfileState = {
 
 interface ProfileActions {
   fetchProfile: () => Promise<void>;
-  updateProfile: (data: Partial<UserProfile> | Partial<ArtistProfile>) => Promise<void>;
+  updateProfile: (data: FormData | Partial<ArtistProfile>) => Promise<void>;
   clearProfile: () => void;
 }
 
@@ -68,8 +68,8 @@ export const useProfileStore = create<ProfileState & ProfileActions>((set) => ({
       const role = useAuthStore.getState().user?.role;
       const profile =
         role === 'artist'
-          ? await artistsApi.updateProfile(data as Partial<ArtistProfile>)
-          : await profileApi.updateProfile(data as Partial<UserProfile>);
+          ? await artistsApi.updateProfile(data)
+          : await profileApi.updateProfile(data);
       set({ profile });
     } catch (error) {
       const errorMessage =

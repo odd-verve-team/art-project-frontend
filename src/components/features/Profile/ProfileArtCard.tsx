@@ -81,7 +81,7 @@ export const ProfileArtCard = ({ artwork, artistName }: Props) => {
           <span
             className={`
               text-muted font-[500] tracking-[1px] shrink-0
-              text-[8px]/[10px]
+              text-[10px]/[12px]
               md:text-[10px]/[16px]
               lg:text-[12px]/[20px]
               xl:text-[14px]/[24px]

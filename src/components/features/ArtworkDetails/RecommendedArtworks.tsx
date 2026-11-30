@@ -41,9 +41,8 @@ export const RecommendedArtworks = ({
             .slice(0, 4);
           setArtworks(data);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
-          console.error('Failed to fetch recommended artworks:', err);
           setError('Failed to load recommendations');
         }
       } finally {

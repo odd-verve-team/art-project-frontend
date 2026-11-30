@@ -13,6 +13,7 @@ import { ArtworkAuthorInfo } from '@/components/features/ArtworkDetails/ArtworkA
 
 import { Loader } from '@/components/ui/Loader';
 import { BackButton } from '@/components/ui/BackButton';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 export const ArtworkPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -22,8 +23,8 @@ export const ArtworkPage = () => {
   const currentArtwork = useArtworkStore((state) => state.currentArtwork);
   const fetchArtworkById = useArtworkStore((state) => state.fetchArtworkById);
   const clearCurrentArtwork = useArtworkStore((state) => state.clearCurrentArtwork);
-  const isLoading = useArtworkStore((state) => state.isLoading);
-  const error = useArtworkStore((state) => state.error);
+  const isLoading = useArtworkStore((state) => state.isDetailLoading);
+  const error = useArtworkStore((state) => state.detailError);
 
   useEffect(() => {
     if (id) fetchArtworkById(Number(id));
@@ -50,7 +51,15 @@ export const ArtworkPage = () => {
   }
 
   if (error || !currentArtwork) {
-    return <p>{error || 'Artwork not found'}</p>;
+    return (
+      <ErrorMessage
+        title="Unable to load artwork"
+        message={error || 'The artwork you are looking for could not be found.'}
+        onRetry={id ? () => void fetchArtworkById(Number(id)) : undefined}
+        actionLabel="Back to Gallery"
+        actionTo="/gallery"
+      />
+    );
   }
 
   const { title, status } = currentArtwork;

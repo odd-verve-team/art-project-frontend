@@ -63,7 +63,7 @@ export const ProfileNewArt = () => {
     setValue,
     reset,
     control,
-    formState: { isValid },
+    formState: { isValid, errors },
   } = useForm<NewArtFormData>({
     mode: 'onChange',
   });
@@ -133,16 +133,28 @@ export const ProfileNewArt = () => {
   };
 
   const { onChange: priceOnChange, ...priceRegister } = register('price', {
-    required: true,
-    setValueAs: (v) => parseInt(String(v).replace(/\D/g, ''), 10) || undefined,
+    required: 'Price is required',
+    min: { value: 1, message: 'Price must be at least 1 €' },
+    max: {
+      value: FILTER_LIMITS.MAX_PRICE,
+      message: 'Maximum price is 75.000 €',
+    },
+    setValueAs: (v) => {
+      const parsed = parseInt(String(v).replace(/\D/g, ''), 10);
+      return Number.isNaN(parsed) ? undefined : parsed;
+    },
   });
 
   const { onChange: widthOnChange, ...widthRegister } = register(
     'painting_width',
     {
       required: true,
-      setValueAs: (v) =>
-        parseInt(String(v).replace(/\D/g, ''), 10) || undefined,
+      min: { value: 1, message: 'Dimensions must be at least 1 cm' },
+      max: { value: 9999, message: 'Maximum dimension is 9999 cm' },
+      setValueAs: (v) => {
+        const parsed = parseInt(String(v).replace(/\D/g, ''), 10);
+        return Number.isNaN(parsed) ? undefined : parsed;
+      },
     },
   );
 
@@ -150,8 +162,12 @@ export const ProfileNewArt = () => {
     'painting_height',
     {
       required: true,
-      setValueAs: (v) =>
-        parseInt(String(v).replace(/\D/g, ''), 10) || undefined,
+      min: { value: 1, message: 'Dimensions must be at least 1 cm' },
+      max: { value: 9999, message: 'Maximum dimension is 9999 cm' },
+      setValueAs: (v) => {
+        const parsed = parseInt(String(v).replace(/\D/g, ''), 10);
+        return Number.isNaN(parsed) ? undefined : parsed;
+      },
     },
   );
 
@@ -178,8 +194,11 @@ export const ProfileNewArt = () => {
         `}
       >
         <div className={INPUT_GROUP}>
-          <label className={INPUT_LABEL}>Name</label>
+          <label htmlFor="artwork-title" className={INPUT_LABEL}>
+            Name
+          </label>
           <input
+            id="artwork-title"
             type="text"
             placeholder="TITLE"
             {...register('title', { required: true })}
@@ -201,40 +220,58 @@ export const ProfileNewArt = () => {
           )}
         </div>
 
-        <div className={INPUT_GROUP}>
-          <label className={INPUT_LABEL}>Size</label>
+        <div>
+          <div className={INPUT_GROUP}>
+            <label className={INPUT_LABEL}>Size</label>
 
-          <div className="flex items-center justify-end gap-[6px] ml-[16px]">
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              {...widthRegister}
-              onKeyDown={handleInputKeyDown}
-              onChange={(e) => {
-                e.target.value = e.target.value.replace(/\D/g, '');
-                widthOnChange(e);
-              }}
-              className={NUMBER_INPUT}
-            />
-            <span className={MULTIPLIER_TEXT}>×</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              {...heightRegister}
-              onKeyDown={handleInputKeyDown}
-              onChange={(e) => {
-                e.target.value = e.target.value.replace(/\D/g, '');
-                heightOnChange(e);
-              }}
-              className={NUMBER_INPUT}
-            />
-            <span className={MULTIPLIER_TEXT}>cm</span>
+            <div className="flex items-center justify-end gap-[6px] ml-[16px]">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                aria-label="Artwork width in cm"
+                {...widthRegister}
+                onKeyDown={handleInputKeyDown}
+                onChange={(e) => {
+                  e.target.value = e.target.value.replace(/\D/g, '');
+                  widthOnChange(e);
+                }}
+                className={NUMBER_INPUT}
+              />
+              <span className={MULTIPLIER_TEXT}>×</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                aria-label="Artwork height in cm"
+                {...heightRegister}
+                onKeyDown={handleInputKeyDown}
+                onChange={(e) => {
+                  e.target.value = e.target.value.replace(/\D/g, '');
+                  heightOnChange(e);
+                }}
+                className={NUMBER_INPUT}
+              />
+              <span className={MULTIPLIER_TEXT}>cm</span>
+            </div>
           </div>
+
+          {(errors.painting_width || errors.painting_height) && (
+            <p className="mt-[6px] text-red-500 text-[11px] uppercase tracking-[0.5px] text-right">
+              {errors.painting_width?.message ||
+                errors.painting_height?.message}
+            </p>
+          )}
         </div>
 
-        <input type="hidden" {...register('year', { required: true })} />
+        <input
+          type="hidden"
+          {...register('year', {
+            required: true,
+            min: FILTER_LIMITS.MIN_YEAR,
+            max: new Date().getFullYear(),
+          })}
+        />
         <input type="hidden" {...register('medium', { required: true })} />
         <input type="hidden" {...register('category', { required: true })} />
 
@@ -264,8 +301,11 @@ export const ProfileNewArt = () => {
         />
 
         <div className="flex flex-col gap-[12px]">
-          <label className={INPUT_LABEL}>Description</label>
+          <label htmlFor="artwork-description" className={INPUT_LABEL}>
+            Description
+          </label>
           <textarea
+            id="artwork-description"
             {...descRegister}
             onChange={(e) => {
               descOnChange(e);
@@ -286,32 +326,43 @@ export const ProfileNewArt = () => {
           />
         </div>
 
-        <div className={INPUT_GROUP}>
-          <label className={INPUT_LABEL}>Price</label>
+        <div>
+          <div className={INPUT_GROUP}>
+            <label htmlFor="artwork-price" className={INPUT_LABEL}>
+              Price
+            </label>
 
-          <div className="flex flex-1 items-center justify-end ml-[16px] gap-[4px]">
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
-              {...priceRegister}
-              onKeyDown={handleInputKeyDown}
-              onChange={(e) => {
-                const onlyNumbers = e.target.value.replace(/\D/g, '');
-                e.target.value = onlyNumbers.replace(
-                  /\B(?=(\d{3})+(?!\d))/g,
-                  '.',
-                );
-                priceOnChange(e);
-              }}
-              className={`
-                w-full bg-transparent outline-none 
-                text-right text-primary font-[500] text-[16px]/[24px] 
-                placeholder:text-primary/50
-              `}
-            />
-            <span className={MULTIPLIER_TEXT}>€</span>
+            <div className="flex flex-1 items-center justify-end ml-[16px] gap-[4px]">
+              <input
+                id="artwork-price"
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                {...priceRegister}
+                onKeyDown={handleInputKeyDown}
+                onChange={(e) => {
+                  const onlyNumbers = e.target.value.replace(/\D/g, '');
+                  e.target.value = onlyNumbers.replace(
+                    /\B(?=(\d{3})+(?!\d))/g,
+                    '.',
+                  );
+                  priceOnChange(e);
+                }}
+                className={`
+                  w-full bg-transparent outline-none 
+                  text-right text-primary font-[500] text-[16px]/[24px] 
+                  placeholder:text-primary/50
+                `}
+              />
+              <span className={MULTIPLIER_TEXT}>€</span>
+            </div>
           </div>
+
+          {errors.price && (
+            <p className="mt-[6px] text-red-500 text-[11px] uppercase tracking-[0.5px] text-right">
+              {errors.price.message}
+            </p>
+          )}
         </div>
       </div>
 

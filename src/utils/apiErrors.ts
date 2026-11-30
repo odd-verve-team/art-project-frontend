@@ -24,7 +24,7 @@ export class ApiError extends Error implements ApiErrorData {
 export const normalizeApiError = (error: unknown): ApiError => {
   if (!axios.isAxiosError(error)) {
     return new ApiError({
-      message: error instanceof Error ? error.message : 'Невідома помилка',
+      message: error instanceof Error ? error.message : 'Unknown error',
       raw: error,
     });
   }
@@ -37,7 +37,7 @@ export const normalizeApiError = (error: unknown): ApiError => {
 
   if (!data) {
     return new ApiError({
-      message: error.message || 'Помилка мережі',
+      message: error.message || 'Network error',
       status,
       raw: error,
     });
@@ -89,7 +89,7 @@ export const normalizeApiError = (error: unknown): ApiError => {
   const fallbackMessage =
     messages.length > 0
       ? messages.join('; ')
-      : error.message || 'Сталася помилка при запиті';
+      : error.message || 'Request failed';
 
   return new ApiError({
     message: fallbackMessage,

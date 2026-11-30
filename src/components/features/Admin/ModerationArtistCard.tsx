@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import type { ArtistApplication, ModerationDecision } from '@/types/moderation';
-import type { Address } from '@/types/user';
 import { DEFAULT_AVATAR, SOCIAL_LINKS_CONFIG } from '@/constants/common';
 import { CATEGORY_OPTIONS } from '@/constants/gallery';
 import { ADDRESS_FIELDS, ARTIST_TEXT_FIELDS } from '@/constants/profile';
@@ -206,8 +205,7 @@ export const ModerationArtistCard = ({
                       <span className={SECTION_LABEL_STYLE}>ADDRESS</span>
                       <div className="mt-[6px] border border-primary">
                         {ADDRESS_FIELDS.map((field) => {
-                          const value =
-                            artist.address?.[field.name as keyof Address];
+                          const value = artist.address?.[field.name];
 
                           return (
                             <div
@@ -230,9 +228,7 @@ export const ModerationArtistCard = ({
                       <ModerationTextBox
                         key={field.name}
                         label={field.label}
-                        value={
-                          artist[field.name as 'bio' | 'statement' | 'style']
-                        }
+                        value={artist[field.name]}
                       />
                     ))}
 

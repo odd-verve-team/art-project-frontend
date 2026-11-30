@@ -1,5 +1,6 @@
 import { http, HttpResponse, delay } from 'msw';
 import type { NotificationItem } from '@/types/notifications';
+import { getMockErrorStatus } from '../utils/mockError';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
@@ -26,14 +27,11 @@ const mockNotifications: NotificationItem[] = [
 export const notificationsHandlers = [
   // 1. GET /notifications/
   http.get(`${baseURL}/notifications/`, async ({ request }) => {
-    const url = new URL(request.url);
-
-    const errorStatus = url.searchParams.get('mock_error');
+    const errorStatus = getMockErrorStatus(request);
     if (errorStatus) {
-      const status = Number(errorStatus) || 500;
       return HttpResponse.json(
-        { message: `Simulated error ${status}` },
-        { status },
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
       );
     }
 
@@ -43,8 +41,19 @@ export const notificationsHandlers = [
 
   // 2. POST /notifications/buy-artwork/
   http.post(`${baseURL}/notifications/buy-artwork/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(350);
-    const body = (await request.json()) as { artwork?: number };
+    const body = (await request.json()) as {
+      artwork?: number;
+      message?: string;
+    };
 
     if (!body?.artwork) {
       return HttpResponse.json(
@@ -53,10 +62,14 @@ export const notificationsHandlers = [
       );
     }
 
+    const buyerNote = body.message?.trim();
+
     mockNotifications.unshift({
       created_at: new Date().toISOString().split('T')[0],
       title: 'New Purchase Request',
-      message_body: `Buyer requested artwork #${body.artwork}.`,
+      message_body: buyerNote
+        ? `Buyer requested artwork #${body.artwork}.\nMessage: "${buyerNote}"`
+        : `Buyer requested artwork #${body.artwork}.`,
     });
 
     return HttpResponse.json(
@@ -66,7 +79,15 @@ export const notificationsHandlers = [
   }),
 
   // 3. POST /notifications/become-artist/
-  http.post(`${baseURL}/notifications/become-artist/`, async () => {
+  http.post(`${baseURL}/notifications/become-artist/`, async ({ request }) => {
+    const errorStatus = getMockErrorStatus(request);
+    if (errorStatus) {
+      return HttpResponse.json(
+        { message: `Simulated error ${errorStatus}` },
+        { status: errorStatus },
+      );
+    }
+
     await delay(300);
 
     mockNotifications.unshift({

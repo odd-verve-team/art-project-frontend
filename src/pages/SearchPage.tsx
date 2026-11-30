@@ -7,6 +7,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { ArtworkGrid } from '@/components/features/Artworks/ArtworkGrid';
 import { SearchBar } from '@/components/features/Search/SearchBar';
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 import type { Artwork } from '@/types/artwork';
 
@@ -14,10 +15,13 @@ export const SearchPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Artwork[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchRetryKey, setSearchRetryKey] = useState(0);
 
   const galleryArtworks = useArtworkStore((state) => state.galleryArtworks);
   const fetchGalleryArtworks = useArtworkStore((state) => state.fetchGalleryArtworks);
-  const isGalleryLoading = useArtworkStore((state) => state.isLoading);
+  const isGalleryLoading = useArtworkStore((state) => state.isGalleryLoading);
+  const galleryError = useArtworkStore((state) => state.galleryError);
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
   const debouncedQuery = useDebounce(trimmedQuery, 300);
@@ -27,6 +31,7 @@ export const SearchPage = () => {
 
     if (!value.trim()) {
       setSearchResults([]);
+      setSearchError(null);
       setIsSearching(false);
     }
   };
@@ -44,14 +49,18 @@ export const SearchPage = () => {
 
     const fetchSearchResults = async () => {
       setIsSearching(true);
+      setSearchError(null);
       try {
         const response = await artworksApi.search(debouncedQuery);
         if (!isCancelled) {
           setSearchResults(response);
         }
-      } catch {
+      } catch (err) {
         if (!isCancelled) {
           setSearchResults([]);
+          const message =
+            err instanceof Error ? err.message : 'Failed to search artworks';
+          setSearchError(message);
         }
       } finally {
         if (!isCancelled) {
@@ -63,13 +72,18 @@ export const SearchPage = () => {
     fetchSearchResults();
     
     return () => {
-      isCancelled = true
+      isCancelled = true;
     };
-  }, [debouncedQuery]);
+  }, [debouncedQuery, searchRetryKey]);
 
   const hasQuery = Boolean(trimmedQuery);
   const isSearchPending = isSearching || trimmedQuery !== debouncedQuery;
   const displayedArtworks = hasQuery ? searchResults : galleryArtworks;
+  const activeError = hasQuery
+    ? searchError
+    : galleryArtworks.length === 0
+      ? galleryError
+      : null;
   const isGridLoading = hasQuery
     ? isSearchPending
     : isGalleryLoading && galleryArtworks.length === 0;
@@ -116,6 +130,19 @@ export const SearchPage = () => {
             >
               {isGridLoading ? (
                 <Loader text="Searching artworks..." />
+              ) : activeError ? (
+                <ErrorMessage
+                  compact
+                  title="Search unavailable"
+                  message={activeError}
+                  onRetry={() => {
+                    if (hasQuery) {
+                      setSearchRetryKey((prev) => prev + 1);
+                    } else {
+                      void fetchGalleryArtworks();
+                    }
+                  }}
+                />
               ) : displayedArtworks.length > 0 ? (
                 <ArtworkGrid artworks={displayedArtworks} />
               ) : (

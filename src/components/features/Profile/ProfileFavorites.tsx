@@ -6,6 +6,7 @@ import { useFavoritesStore } from '@/store/useFavoritesStore';
 import type { UserDetail } from '@/types/user';
 
 import { Loader } from '@/components/ui/Loader';
+import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { ArtworkGrid } from '@/components/features/Artworks/ArtworkGrid';
 
 export const ProfileFavorites = () => {
@@ -13,6 +14,7 @@ export const ProfileFavorites = () => {
 
   const favorites = useFavoritesStore((state) => state.favorites);
   const isLoading = useFavoritesStore((state) => state.isLoading);
+  const error = useFavoritesStore((state) => state.error);
   const fetchFavorites = useFavoritesStore((state) => state.fetchFavorites);
 
   const artworks = favorites.map((item) => item.artwork);
@@ -25,11 +27,20 @@ export const ProfileFavorites = () => {
 
   let content;
 
-  if (isLoading) {
+  if (isLoading && favorites.length === 0) {
     content = (
       <div className="min-h-[100px] flex justify-center items-center">
         <Loader text="Loading favorites..." compact />
       </div>
+    );
+  } else if (error && favorites.length === 0) {
+    content = (
+      <ErrorMessage
+        compact
+        title="Failed to load favorites"
+        message={error}
+        onRetry={() => void fetchFavorites()}
+      />
     );
   } else if (favorites.length === 0) {
     content = (
@@ -40,7 +51,19 @@ export const ProfileFavorites = () => {
       </div>
     );
   } else {
-    content = <ArtworkGrid artworks={artworks} />;
+    content = (
+      <>
+        {error && (
+          <p
+            role="alert"
+            className="mb-[16px] text-red-500 text-[12px] uppercase font-[500] tracking-[1px] text-center"
+          >
+            {error}
+          </p>
+        )}
+        <ArtworkGrid artworks={artworks} />
+      </>
+    );
   }
 
   return (
