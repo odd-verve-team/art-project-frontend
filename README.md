@@ -10,8 +10,9 @@
 
 Client-side web application for **Odd-Verve**, a curated contemporary art marketplace connecting independent visual artists with collectors.
 
-- **Frontend Repository:** [art-project-frontend](https://github.com/tavorotuk/art-project-frontend)
-- **Backend Repository:** [art-project-backend](https://github.com/tavorotuk/art-project-backend)
+- **Live Demo (Vercel):** [art-project-frontend-eight.vercel.app](https://art-project-frontend-eight.vercel.app)
+- **Frontend Repository:** [odd-verve-team/art-project-frontend](https://github.com/odd-verve-team/art-project-frontend)
+- **Backend Repository:** [odd-verve-team/art-project-backend](https://github.com/odd-verve-team/art-project-backend)
 - **Architecture & Developer Guide:** [`DEV_NOTES.md`](./DEV_NOTES.md)
 
 ### Tech Stack
@@ -19,25 +20,26 @@ Client-side web application for **Odd-Verve**, a curated contemporary art market
 - **Core:** React 19, TypeScript 6, Vite 8
 - **Styling & Motion:** Tailwind CSS 4 (Mobile-First + Fluid `vw` Scaling), Framer Motion
 - **State Management:** Zustand 5 (persisted auth storage & cross-store session sync)
-- **Routing:** React Router DOM 7 (nested layouts & role-based guards)
+- **Routing:** React Router DOM 7 (nested layouts, role-based guards & `RouteErrorBoundary`)
 - **Forms & Media:** React Hook Form, React Image Crop (`multipart/form-data` uploads)
 - **Networking & Mocking:** Axios (401 refresh interceptor with request queue), Mock Service Worker (MSW 3)
+- **Quality & CI:** Vitest, ESLint, GitHub Actions (`.github/workflows/ci.yml`)
 
 ### Key Features
 
 - **Masonry Catalog:** Aspect-ratio-balanced 2/3-column grid with server-driven filtering, sorting, and `"See More"` pagination.
 - **Debounced Live Search:** Instant dropdown suggestions and synchronized grid results via `/artworks/search/`.
-- **Artwork & Artist Pages:** Detailed artwork specs, direct purchase inquiry (`buy-artwork`), category recommendations, and public artist portfolios.
+- **Artwork & Artist Pages:** Detailed artwork specs, `sold` status handling, read-only profile-backed purchase inquiry (`buy-artwork`), category recommendations, and public artist portfolios.
 - **Passwordless OTP Auth:** Email verification (`/users/code/` → `/users/authenticate/`) with automatic JWT refresh queuing on `401 Unauthorized`.
 - **Role-Based Cabinet (`/profile`):**
-  - **Collectors (`user`):** Profile/address settings, avatar upload, optimistic favorites with rollback, notifications, and artist application flow (`pending` / `approved` / `rejected`).
-  - **Artists (`artist`):** Portfolio & social links management, artwork moderation statuses (`approved`, `pending`, `sold`, `rejected`), and new artwork uploader with interactive image cropping.
+  - **Collectors (`user`):** Profile/address settings, E.164 country-code phone selector, avatar upload (`FormData`), optimistic favorites with rollback, notifications, and validated artist application flow (`pending` / `approved` / `rejected`).
+  - **Artists (`artist`):** Portfolio & social links management, artwork moderation statuses (`approved`, `pending`, `sold`, `rejected`), and new artwork uploader with interactive image cropping and numeric validation bounds.
   - **Admins (`admin`):** Dedicated `/profile/admin` moderation workspace for reviewing artwork submissions and artist applications with status filtering, date sorting, and live queue counters.
 
 ### Quick Start
 
 ```bash
-git clone https://github.com/tavorotuk/art-project-frontend.git
+git clone https://github.com/odd-verve-team/art-project-frontend.git
 cd art-project-frontend
 git switch develop
 npm install
@@ -45,7 +47,12 @@ cp .env.example .env
 npm run dev
 ```
 
-**Scripts:** `npm run dev` (local server) · `npm run build` (`tsc -b` + production bundle) · `npm run lint` (ESLint) · `npm run preview` (preview build).
+**Environment Variables (`.env`):**
+
+- `VITE_API_BASE_URL` *(required)* — Base URL of the Django REST API (e.g., `http://localhost:8000`).
+- `VITE_USE_MOCKS` *(optional)* — Set to `'true'` to intercept API calls with MSW in-browser mocks; omit or set `'false'` to connect to the live backend.
+
+**Scripts:** `npm run dev` (local server) · `npm run lint` (ESLint) · `npm run test` (Vitest unit tests) · `npm run build` (`tsc -b` + production bundle) · `npm run preview` (preview build).
 
 ### Autonomous Demo & QA Mode (MSW)
 
@@ -63,7 +70,7 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 
 ### Git Workflow & Roadmap
 
-- **`develop`** — Default integration branch (`feature/*` and `chore/*` branches merge here via PRs).
+- **`develop`** — Default integration branch (`fix/*`, `refactor/*`, `feature/*`, and `chore/*` branches merge here via PRs with automated CI checks).
 - **`main`** — Production release branch.
 - **Next Milestone:** Switching `VITE_USE_MOCKS=false` for live backend integration and end-to-end QA.
 
@@ -75,8 +82,9 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 
 Клієнтський вебзастосунок **Odd-Verve** — кураторського маркетплейсу сучасного мистецтва, що поєднує незалежних художників та колекціонерів.
 
-- **Репозиторій фронтенду:** [art-project-frontend](https://github.com/tavorotuk/art-project-frontend)
-- **Репозиторій бекенду:** [art-project-backend](https://github.com/tavorotuk/art-project-backend)
+- **Live Demo (Vercel):** [art-project-frontend-eight.vercel.app](https://art-project-frontend-eight.vercel.app)
+- **Репозиторій фронтенду:** [odd-verve-team/art-project-frontend](https://github.com/odd-verve-team/art-project-frontend)
+- **Репозиторій бекенду:** [odd-verve-team/art-project-backend](https://github.com/odd-verve-team/art-project-backend)
 - **Архітектура та нотатки розробника:** [`DEV_NOTES.md`](./DEV_NOTES.md)
 
 ### Стек технологій
@@ -84,25 +92,26 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 - **Основа:** React 19, TypeScript 6, Vite 8
 - **Стилізація та анімації:** Tailwind CSS 4 (Mobile-First + пропорційне `vw`-масштабування), Framer Motion
 - **Глобальний стан:** Zustand 5 (збереження сесії та синхронізація сторів)
-- **Маршрутизація:** React Router DOM 7 (вкладені лейаути та рольові гарди)
+- **Маршрутизація:** React Router DOM 7 (вкладені лейаути, рольові гарди та `RouteErrorBoundary`)
 - **Форми та медіа:** React Hook Form, React Image Crop (`multipart/form-data` завантаження)
 - **Мережа та моки:** Axios (інтерцептор 401 із чергою запитів), Mock Service Worker (MSW 3)
+- **Якість та CI:** Vitest, ESLint, GitHub Actions (`.github/workflows/ci.yml`)
 
 ### Основні можливості
 
 - **Masonry-каталог:** Динамічна сітка на 2/3 колонки з балансуванням за пропорціями картин, серверною фільтрацією, сортуванням та пагінацією `"See More"`.
 - **Пошук із Debounce:** Миттєві підказки у випадаючому списку та синхронне оновлення сітки через `/artworks/search/`.
-- **Сторінки картини та художника:** Деталі роботи, запит на купівлю (`buy-artwork`), рекомендації за категорією та публічне портфоліо автора.
+- **Сторінки картини та художника:** Деталі роботи, обробка статусу `sold`, запит на купівлю (`buy-artwork`) із read-only прев'ю контактів профілю, рекомендації за категорією та публічне портфоліо автора.
 - **OTP-автентифікація:** Вхід без пароля за кодом із пошти (`/users/code/` → `/users/authenticate/`) та автоматичне оновлення JWT через чергу запитів при `401 Unauthorized`.
 - **Рольовий кабінет (`/profile`):**
-  - **Колекціонери (`user`):** Редагування профілю й адреси, аватар, оптимістичні лайки з відкатом, сповіщення та подача заявки художника (`pending` / `approved` / `rejected`).
-  - **Художники (`artist`):** Налаштування портфоліо й соцмереж, власні роботи зі статусами модерації (`approved`, `pending`, `sold`, `rejected`) та завантаження нових картин із кадруванням.
+  - **Колекціонери (`user`):** Редагування профілю й адреси, селектор коду країни у форматі E.164, завантаження аватара (`FormData`), оптимістичні лайки з відкатом, сповіщення та валідована подача заявки художника (`pending` / `approved` / `rejected`).
+  - **Художники (`artist`):** Налаштування портфоліо й соцмереж, власні роботи зі статусами модерації (`approved`, `pending`, `sold`, `rejected`) та завантаження нових картин із кадруванням і валідацією меж.
   - **Адміністратори (`admin`):** Ізольована панель модерації `/profile/admin` для розгляду нових картин і заявок художників із фільтрацією за статусом, сортуванням за датою та живими лічильниками.
 
 ### Швидкий старт
 
 ```bash
-git clone https://github.com/tavorotuk/art-project-frontend.git
+git clone https://github.com/odd-verve-team/art-project-frontend.git
 cd art-project-frontend
 git switch develop
 npm install
@@ -110,7 +119,12 @@ cp .env.example .env
 npm run dev
 ```
 
-**Команди:** `npm run dev` (локальний сервер) · `npm run build` (`tsc -b` + продакшн-збірка) · `npm run lint` (ESLint) · `npm run preview` (перегляд збірки).
+**Змінні оточення (`.env`):**
+
+- `VITE_API_BASE_URL` *(обов'язкова)* — Базовий URL Django REST API (напр., `http://localhost:8000`).
+- `VITE_USE_MOCKS` *(опціональна)* — Значення `'true'` вмикає перехоплення запитів через браузерні MSW-моки; для роботи з живим бекендом встановіть `'false'` або не задавайте.
+
+**Команди:** `npm run dev` (локальний сервер) · `npm run lint` (ESLint) · `npm run test` (юніт-тести Vitest) · `npm run build` (`tsc -b` + продакшн-збірка) · `npm run preview` (перегляд збірки).
 
 ### Автономний демо-режим та QA (MSW)
 
@@ -128,6 +142,6 @@ npm run dev
 
 ### Git Flow та подальші плани
 
-- **`develop`** — Основна гілка розробки (сюди вливаються `feature/*` та `chore/*` через PR).
+- **`develop`** — Основна гілка розробки (сюди вливаються `fix/*`, `refactor/*`, `feature/*` та `chore/*` через PR із автоматичною перевіркою в CI).
 - **`main`** — Стабільна релізна гілка.
 - **Наступний етап:** Перемикання `VITE_USE_MOCKS=false` для інтеграції з живим бекендом та наскрізного QA.
