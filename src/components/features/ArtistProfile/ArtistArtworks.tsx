@@ -23,7 +23,15 @@ export const ArtistArtworks = ({
     const columnHeights: number[] = [0, 0, 1];
 
     artworks.forEach((art) => {
-      const ratio = art.image_height / art.image_width;
+      const width =
+        art.image_width ||
+        ('painting_width' in art ? art.painting_width : 0) ||
+        1;
+      const height =
+        art.image_height ||
+        ('painting_height' in art ? art.painting_height : 0) ||
+        1;
+      const ratio = height / width;
       const minH = Math.min(...columnHeights);
       const index = columnHeights.indexOf(minH);
 

@@ -1,4 +1,5 @@
 import { getFullName } from '@/utils/getFullName';
+import { formatSlashDate } from '@/utils/formatDate';
 import { handleAvatarError } from '@/utils/handleAvatarError';
 import { DEFAULT_AVATAR } from '@/constants/common';
 import type { ArtistDetail } from '@/types/artist';
@@ -11,9 +12,7 @@ interface Props {
 export const ArtistPortrait = ({ artist, className = '' }: Props) => {
   const name = getFullName(artist.first_name, artist.last_name);
   const image = artist.image_url || DEFAULT_AVATAR;
-  const date = artist.created_at
-    ? new Date(artist.created_at).toLocaleDateString('en-GB')
-    : 'xx/xx/xxxx';
+  const date = formatSlashDate(artist.created_at) || 'xx/xx/xxxx';
 
   return (
     <section

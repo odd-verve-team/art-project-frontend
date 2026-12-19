@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Artwork } from '@/types/artwork';
 import { getArtworkStatusMeta } from '@/utils/getArtworkStatusMeta';
+import { getMediumLabel } from '@/utils/formatArtworkLabels';
 import { getFullName } from '@/utils/getFullName';
 import EuroIcon from '@/assets/euro_icon.svg';
 
@@ -40,7 +41,7 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
     },
     {
       label: 'medium',
-      value: artwork.medium,
+      value: getMediumLabel(artwork.medium).toLowerCase(),
       className: 'first-letter:uppercase',
     },
     {

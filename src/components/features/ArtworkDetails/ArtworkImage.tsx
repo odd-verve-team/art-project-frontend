@@ -4,6 +4,7 @@ import { useFavoritesStore } from '@/store/useFavoritesStore';
 import { useAuthStore } from '@/store/useAuthStore';
 
 import type { Artwork } from '@/types/artwork';
+import { formatSlashDate } from '@/utils/formatDate';
 
 import HeartIcon from '@/assets/heart-icon.svg';
 import HeartActiveIcon from '@/assets/heart-filled-icon.svg';
@@ -23,9 +24,7 @@ export const ArtworkImage = ({ artwork, className = '' }: Props) => {
 
   const isFavorite = favoriteArtworkIds.has(artwork.id);
   const { title, image_url } = artwork;
-  const date = artwork.created_at
-    ? new Date(artwork.created_at).toLocaleDateString('en-GB')
-    : 'xx/xx/xxxx';
+  const date = formatSlashDate(artwork.created_at) || 'xx/xx/xxxx';
   
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.preventDefault();

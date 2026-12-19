@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { getFullName } from '@/utils/getFullName';
+import { getCategoryLabel } from '@/utils/formatArtworkLabels';
 import { handleAvatarError } from '@/utils/handleAvatarError';
 
 import type { Artist, ArtworkAuthorDetail } from '@/types/artwork';
@@ -21,7 +22,7 @@ export const ArtworkAuthorInfo = ({ artist, className = '' }: Props) => {
 
   const bio = 'bio' in artist ? artist.bio || '' : '';
   const categories = 'art_categories' in artist && artist.art_categories
-    ? artist.art_categories.join(' / ')
+    ? artist.art_categories.map(getCategoryLabel).join(' / ')
     : '';
 
   const mobileView = (
