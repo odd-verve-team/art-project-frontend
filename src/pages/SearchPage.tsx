@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { artworksApi } from '@/services/api';
 import { useArtworkStore } from '@/store/useArtworkStore';
 import { useDebounce } from '@/hooks/useDebounce';
+import { formatGalleryParams } from '@/utils/galleryFilters';
 
 import { ArtworkGrid } from '@/components/features/Artworks/ArtworkGrid';
 import { SearchBar } from '@/components/features/Search/SearchBar';
@@ -19,6 +20,9 @@ export const SearchPage = () => {
   const [searchRetryKey, setSearchRetryKey] = useState(0);
 
   const galleryArtworks = useArtworkStore((state) => state.galleryArtworks);
+  const meta = useArtworkStore((state) => state.meta);
+  const filters = useArtworkStore((state) => state.filters);
+  const sort = useArtworkStore((state) => state.sort);
   const fetchGalleryArtworks = useArtworkStore((state) => state.fetchGalleryArtworks);
   const isGalleryLoading = useArtworkStore((state) => state.isGalleryLoading);
   const galleryError = useArtworkStore((state) => state.galleryError);
@@ -37,10 +41,10 @@ export const SearchPage = () => {
   };
 
   useEffect(() => {
-    if (galleryArtworks.length === 0) {
-      fetchGalleryArtworks();
+    if (!meta && !isGalleryLoading) {
+      void fetchGalleryArtworks(formatGalleryParams(filters, sort));
     }
-  }, [galleryArtworks.length, fetchGalleryArtworks]);
+  }, [meta, isGalleryLoading, filters, sort, fetchGalleryArtworks]);
 
   useEffect(() => {
     if (!debouncedQuery) return;
@@ -51,7 +55,7 @@ export const SearchPage = () => {
       setIsSearching(true);
       setSearchError(null);
       try {
-        const response = await artworksApi.search(debouncedQuery);
+        const response = await artworksApi.search(debouncedQuery, 24);
         if (!isCancelled) {
           setSearchResults(response);
         }

@@ -66,7 +66,7 @@ export const SearchBar = ({ query, onQueryChange, results, isLoading = false }: 
                 Searching...
               </div>
             ) : results.length > 0 ? (
-              results.map((artwork) => {
+              results.slice(0, 4).map((artwork) => {
                 const authorName = getFullName(
                   artwork.artist?.first_name,
                   artwork.artist?.last_name,
