@@ -19,6 +19,11 @@ export const artworksHandlers = [
     await delay(300);
     const url = new URL(request.url);
     const query = url.searchParams.get('text')?.trim().toLowerCase() || '';
+    const rawLimit = Number(url.searchParams.get('limit'));
+    const limit =
+      Number.isFinite(rawLimit) && rawLimit > 0
+        ? Math.min(24, Math.floor(rawLimit))
+        : 4;
 
     if (!query) {
       return HttpResponse.json([], { status: 200 });
@@ -31,7 +36,7 @@ export const artworksHandlers = [
         .includes(query);
       const matchLastName = art.artist.last_name?.toLowerCase().includes(query);
       return matchTitle || matchFirstName || matchLastName;
-    }).slice(0, 4);
+    }).slice(0, limit);
 
     return HttpResponse.json(filtered, { status: 200 });
   }),

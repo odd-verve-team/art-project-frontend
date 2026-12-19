@@ -44,7 +44,7 @@ export const PROFILE_TABS: ProfileTab[] = [
 ];
 
 export const FOOTER_SOCIAL_ITEMS = [
-  { label: 'facebook', url: '1' },
-  { label: 'instagram', url: '2' },
-  { label: 'youtube', url: '3' },
+  { label: 'facebook', url: 'https://www.facebook.com' },
+  { label: 'instagram', url: 'https://www.instagram.com' },
+  { label: 'youtube', url: 'https://www.youtube.com' },
 ];

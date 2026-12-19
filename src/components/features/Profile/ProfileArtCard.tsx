@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { getArtworkStatusMeta } from '@/utils/getArtworkStatusMeta';
+import { formatSlashDate } from '@/utils/formatDate';
+import { getMediumLabel } from '@/utils/formatArtworkLabels';
 import { cn } from '@/utils/cn';
 import type { ArtistArtworkListItem } from '@/types/artwork';
 
@@ -42,14 +44,12 @@ export const ProfileArtCard = ({
   } = artwork;
 
   const size = `${painting_width}x${painting_height} cm`;
-  const date = created_at
-    ? new Date(created_at).toLocaleDateString('en-GB')
-    : 'xx/xx/xxxx';
+  const date = formatSlashDate(created_at) || 'xx/xx/xxxx';
 
   const specs = [
     { label: 'size', value: size },
     { label: 'year', value: year },
-    { label: 'medium', value: medium, className: 'first-letter:uppercase' },
+    { label: 'medium', value: getMediumLabel(medium).toLowerCase(), className: 'first-letter:uppercase' },
     { label: 'artist', value: artistName, className: 'font-[700] uppercase' },
   ];
 

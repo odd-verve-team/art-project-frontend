@@ -280,8 +280,10 @@ export const artworksApi = {
     return response.data;
   },
 
-  search: async (text: string): Promise<Artwork[]> => {
-    const response = await api.get('/artworks/search/', { params: { text } });
+  search: async (text: string, limit?: number): Promise<Artwork[]> => {
+    const response = await api.get('/artworks/search/', {
+      params: { text, ...(limit ? { limit } : {}) },
+    });
     return response.data;
   },
 };
