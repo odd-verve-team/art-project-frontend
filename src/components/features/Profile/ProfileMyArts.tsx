@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 
-import { artistsApi } from '@/services/api'; 
+import { artistsApi } from '@/services/api';
+import { useArtworkStore } from '@/store/useArtworkStore';
+import { useFavoritesStore } from '@/store/useFavoritesStore';
 import { getFullName } from '@/utils/getFullName';
 
 import { Loader } from '@/components/ui/Loader';
@@ -19,6 +21,18 @@ export const ProfileMyArts = () => {
   const [artworks, setArtworks] = useState<ArtistArtworkListItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [actingId, setActingId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const markArtworkSoldInCache = useArtworkStore(
+    (state) => state.markArtworkSoldInCache,
+  );
+  const removeArtworkFromCache = useArtworkStore(
+    (state) => state.removeArtworkFromCache,
+  );
+  const removeFavoriteLocally = useFavoritesStore(
+    (state) => state.removeFavoriteLocally,
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -54,7 +68,46 @@ export const ProfileMyArts = () => {
     };
   }, [user]);
 
+  const handleMarkSold = async (id: number) => {
+    setActingId(id);
+    setActionError(null);
+
+    try {
+      await artistsApi.markArtworkAsSold(id);
+      setArtworks((prev) =>
+        prev.map((art) => (art.id === id ? { ...art, status: 'sold' } : art)),
+      );
+      markArtworkSoldInCache(id);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to mark artwork as sold';
+      setActionError(message);
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setActingId(id);
+    setActionError(null);
+
+    try {
+      await artistsApi.deleteArtwork(id);
+      setArtworks((prev) => prev.filter((art) => art.id !== id));
+      removeArtworkFromCache(id);
+      removeFavoriteLocally(id);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete artwork';
+      setActionError(message);
+    } finally {
+      setActingId(null);
+    }
+  };
+
   if (!user) return null;
+
+  const availableSlots = user.artworks_limit ?? profile.artworks_limit ?? 5;
 
   return (
     <div className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
@@ -72,6 +125,15 @@ export const ProfileMyArts = () => {
         + New Art
       </Link>
 
+      {actionError && (
+        <p
+          role="alert"
+          className="text-red-500 text-[12px] uppercase font-[500] tracking-[1px] text-center"
+        >
+          {actionError}
+        </p>
+      )}
+
       {isLoading ? (
         <Loader text="Loading artworks..." />
       ) : error ? (
@@ -88,6 +150,10 @@ export const ProfileMyArts = () => {
             profile.last_name,
             'User Name',
           )}
+          availableSlots={availableSlots}
+          actingId={actingId}
+          onMarkSold={(id) => void handleMarkSold(id)}
+          onDelete={(id) => void handleDelete(id)}
         />
       ) : (
         <div className="border border-primary p-[24px] text-center lg:border-none">
