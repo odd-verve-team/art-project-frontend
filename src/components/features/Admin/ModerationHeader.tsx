@@ -8,6 +8,8 @@ interface ModerationHeaderProps {
   onTabChange: (tab: ModerationTab) => void;
   counts: Record<ModerationTab, number>;
   lastUpdatedAt: string | null;
+  onRefresh: () => void;
+  isRefreshing?: boolean;
 }
 
 // #region Constants & Styles
@@ -35,6 +37,8 @@ export const ModerationHeader = ({
   onTabChange,
   counts,
   lastUpdatedAt,
+  onRefresh,
+  isRefreshing = false,
 }: ModerationHeaderProps) => {
   return (
     <header className="mb-[20px] lg:mb-[28px]">
@@ -48,10 +52,20 @@ export const ModerationHeader = ({
           </p>
         </div>
 
-        <p className="mt-[10px] text-[10px]/[14px] uppercase tracking-[1px] text-muted md:text-[11px]/[16px] lg:mt-0 lg:shrink-0">
-          LAST UPDATE:{' '}
-          {lastUpdatedAt ? formatSlashDateTime(lastUpdatedAt) : '—'}
-        </p>
+        <div className="mt-[10px] flex flex-wrap items-center gap-[12px] lg:mt-0 lg:shrink-0">
+          <p className="text-[10px]/[14px] uppercase tracking-[1px] text-muted md:text-[11px]/[16px]">
+            LAST UPDATE:{' '}
+            {lastUpdatedAt ? formatSlashDateTime(lastUpdatedAt) : '—'}
+          </p>
+          <button
+            type="button"
+            disabled={isRefreshing}
+            onClick={onRefresh}
+            className="text-[10px]/[14px] md:text-[11px]/[16px] font-[500] uppercase tracking-[1px] text-primary underline underline-offset-[3px] hover:opacity-70 transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isRefreshing ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
       </div>
 
       <div
