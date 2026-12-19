@@ -12,7 +12,7 @@ Client-side web application for **Odd-Verve**, a curated contemporary art market
 
 - **Live Demo (Vercel):** [art-project-frontend-eight.vercel.app](https://art-project-frontend-eight.vercel.app)
 - **Frontend Repository:** [odd-verve-team/art-project-frontend](https://github.com/odd-verve-team/art-project-frontend)
-- **Backend Repository:** [odd-verve-team/art-project-backend](https://github.com/odd-verve-team/art-project-backend)
+- **Backend Repository:** [odd-verve-team/odd-verve-backend](https://github.com/odd-verve-team/odd-verve-backend)
 - **Architecture & Developer Guide:** [`DEV_NOTES.md`](./DEV_NOTES.md)
 
 ### Tech Stack
@@ -30,11 +30,11 @@ Client-side web application for **Odd-Verve**, a curated contemporary art market
 - **Masonry Catalog:** Aspect-ratio-balanced 2/3-column grid with server-driven filtering, sorting, and `"See More"` pagination.
 - **Debounced Live Search:** Instant dropdown suggestions and synchronized grid results via `/artworks/search/`.
 - **Artwork & Artist Pages:** Detailed artwork specs, `sold` status handling, read-only profile-backed purchase inquiry (`buy-artwork`), category recommendations, and public artist portfolios.
-- **Passwordless OTP Auth:** Email verification (`/users/code/` → `/users/authenticate/`) with automatic JWT refresh queuing on `401 Unauthorized`.
+- **Passwordless OTP Auth:** Email verification (`/users/code/` → `/users/authenticate/`) with live session hydration (`/users/me/`), persisted auth migration, and automatic JWT refresh queuing on `401 Unauthorized` (public routes retry cleanly without forced login redirects).
 - **Role-Based Cabinet (`/profile`):**
-  - **Collectors (`user`):** Profile/address settings, E.164 country-code phone selector, avatar upload (`FormData`), optimistic favorites with rollback, notifications, and validated artist application flow (`pending` / `approved` / `rejected`).
-  - **Artists (`artist`):** Portfolio & social links management, artwork moderation statuses (`approved`, `pending`, `sold`, `rejected`), and new artwork uploader with interactive image cropping and numeric validation bounds.
-  - **Admins (`admin`):** Dedicated `/profile/admin` moderation workspace for reviewing artwork submissions and artist applications with status filtering, date sorting, and live queue counters.
+  - **Collectors (`user`):** Profile/address settings, E.164 country-code phone selector, avatar upload (`FormData`), optimistic favorites with rollback, deletable notifications (`DELETE /notifications/{id}/`), live `Contact Us` drawer (`POST /notifications/contact/`), and validated artist application flow (`pending` / `approved` / `rejected`).
+  - **Artists (`artist`):** Portfolio & social links management, configurable 5-slot active artwork limit (`pending` + `approved`, editable in Django Admin), `Mark as sold` (`approved` → `sold`), inline artwork deletion across all statuses, and new artwork uploader with viewport-safe image cropping and numeric validation bounds.
+  - **Admins (`admin`):** Dedicated `/profile/admin` moderation workspace with instant in-memory filtering/sorting, manual refresh, and live queue counters.
 
 ### Quick Start
 
@@ -84,7 +84,7 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 
 - **Live Demo (Vercel):** [art-project-frontend-eight.vercel.app](https://art-project-frontend-eight.vercel.app)
 - **Репозиторій фронтенду:** [odd-verve-team/art-project-frontend](https://github.com/odd-verve-team/art-project-frontend)
-- **Репозиторій бекенду:** [odd-verve-team/art-project-backend](https://github.com/odd-verve-team/art-project-backend)
+- **Репозиторій бекенду:** [odd-verve-team/odd-verve-backend](https://github.com/odd-verve-team/odd-verve-backend)
 - **Архітектура та нотатки розробника:** [`DEV_NOTES.md`](./DEV_NOTES.md)
 
 ### Стек технологій
@@ -102,11 +102,11 @@ To test different roles on `/login`, enter an email with one of the prefixes bel
 - **Masonry-каталог:** Динамічна сітка на 2/3 колонки з балансуванням за пропорціями картин, серверною фільтрацією, сортуванням та пагінацією `"See More"`.
 - **Пошук із Debounce:** Миттєві підказки у випадаючому списку та синхронне оновлення сітки через `/artworks/search/`.
 - **Сторінки картини та художника:** Деталі роботи, обробка статусу `sold`, запит на купівлю (`buy-artwork`) із read-only прев'ю контактів профілю, рекомендації за категорією та публічне портфоліо автора.
-- **OTP-автентифікація:** Вхід без пароля за кодом із пошти (`/users/code/` → `/users/authenticate/`) та автоматичне оновлення JWT через чергу запитів при `401 Unauthorized`.
+- **OTP-автентифікація:** Вхід без пароля за кодом із пошти (`/users/code/` → `/users/authenticate/`), оновлення стану ролі/ліміту через `/users/me/`, міграція збереженої сесії та автоматичне оновлення JWT через чергу запитів при `401 Unauthorized` (без примусового редіректу з публічних сторінок).
 - **Рольовий кабінет (`/profile`):**
-  - **Колекціонери (`user`):** Редагування профілю й адреси, селектор коду країни у форматі E.164, завантаження аватара (`FormData`), оптимістичні лайки з відкатом, сповіщення та валідована подача заявки художника (`pending` / `approved` / `rejected`).
-  - **Художники (`artist`):** Налаштування портфоліо й соцмереж, власні роботи зі статусами модерації (`approved`, `pending`, `sold`, `rejected`) та завантаження нових картин із кадруванням і валідацією меж.
-  - **Адміністратори (`admin`):** Ізольована панель модерації `/profile/admin` для розгляду нових картин і заявок художників із фільтрацією за статусом, сортуванням за датою та живими лічильниками.
+  - **Колекціонери (`user`):** Редагування профілю й адреси, селектор коду країни у форматі E.164, завантаження аватара (`FormData`), оптимістичні лайки з відкатом, видалення сповіщень (`DELETE /notifications/{id}/`), жива форма `Contact Us` (`POST /notifications/contact/`) та валідована подача заявки художника (`pending` / `approved` / `rejected`).
+  - **Художники (`artist`):** Налаштування портфоліо й соцмереж, конфігурований ліміт 5 активних робіт (`pending` + `approved`, редагується в Django Admin), кнопка `Mark as sold` (`approved` → `sold`), inline-видалення робіт у будь-якому статусі та завантаження нових картин із адаптивним кадруванням і валідацією меж.
+  - **Адміністратори (`admin`):** Ізольована панель модерації `/profile/admin` із миттєвою фільтрацією/сортуванням у пам'яті, кнопкою ручного оновлення та живими лічильниками.
 
 ### Швидкий старт
 
