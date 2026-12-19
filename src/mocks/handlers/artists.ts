@@ -4,8 +4,12 @@ import {
   updateMockUserProfile,
   MOCK_ARTISTS_DETAILS,
 } from '../data/artistsData';
+import { MOCK_ARTWORKS } from '../data/artworksData';
 import { MOCK_PROFILE_ARTWORKS } from '../data/profileData';
-import { addArtworkToModerationQueue } from '../data/moderationData';
+import {
+  MOCK_MODERATION_ARTWORKS,
+  addArtworkToModerationQueue,
+} from '../data/moderationData';
 import { getMockErrorStatus } from '../utils/mockError';
 import type { Artwork } from '@/types/artwork';
 
@@ -121,6 +125,7 @@ export const artistsHandlers = [
         email: mockUserProfile.email,
         phone_number: mockUserProfile.phone_number,
         avatar_url: artistInfo.image_url,
+        artworks_limit: mockUserProfile.artworks_limit ?? 5,
       },
       { status: 200 },
     );
@@ -203,6 +208,22 @@ export const artistsHandlers = [
   http.post(`${baseURL}/artists/artworks/`, async ({ request }) => {
     await delay(500);
 
+    const limit = mockUserProfile.artworks_limit ?? 5;
+    const activeCount = artistArtworks.filter(
+      (art) => art.status === 'approved' || art.status === 'pending',
+    ).length;
+
+    if (activeCount >= limit) {
+      return HttpResponse.json(
+        {
+          non_field_errors: [
+            `Artwork limit reached (${activeCount}/${limit}). Mark an approved artwork as sold, delete an active submission, or contact administration to increase your limit.`,
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
     const newArt: Artwork = {
       id: Date.now(),
       title: 'New Uploaded Artwork',
@@ -240,14 +261,58 @@ export const artistsHandlers = [
     return HttpResponse.json(newArt, { status: 201 });
   }),
 
+  http.patch(`${baseURL}/artists/artworks/:id/`, async ({ params, request }) => {
+    await delay(300);
+    const id = Number(params.id);
+    const body = (await request.json()) as { status?: string };
+    const target = artistArtworks.find((art) => art.id === id);
+
+    if (!target) {
+      return HttpResponse.json(
+        { detail: 'Artwork not found.' },
+        { status: 404 },
+      );
+    }
+
+    if (target.status !== 'approved' || body.status !== 'sold') {
+      return HttpResponse.json(
+        {
+          non_field_errors: [
+            "Approved artworks can only be marked as 'sold'.",
+          ],
+        },
+        { status: 400 },
+      );
+    }
+
+    target.status = 'sold';
+
+    const galleryItem = MOCK_ARTWORKS.find((art) => art.id === id);
+    if (galleryItem) {
+      galleryItem.status = 'sold';
+    }
+
+    return HttpResponse.json({ ...target }, { status: 200 });
+  }),
+
   http.delete(`${baseURL}/artists/artworks/:id/`, async ({ params }) => {
     await delay(300);
     const id = Number(params.id);
     artistArtworks = artistArtworks.filter((art) => art.id !== id);
-    return HttpResponse.json(
-      { message: 'Artwork deleted successfully' },
-      { status: 200 },
+
+    const galleryIdx = MOCK_ARTWORKS.findIndex((art) => art.id === id);
+    if (galleryIdx !== -1) {
+      MOCK_ARTWORKS.splice(galleryIdx, 1);
+    }
+
+    const moderationIdx = MOCK_MODERATION_ARTWORKS.findIndex(
+      (art) => art.id === id,
     );
+    if (moderationIdx !== -1) {
+      MOCK_MODERATION_ARTWORKS.splice(moderationIdx, 1);
+    }
+
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get(`${baseURL}/artists/:id/`, async ({ params, request }) => {

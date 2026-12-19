@@ -252,6 +252,13 @@ export const artistsApi = {
     return response.data;
   },
 
+  markArtworkAsSold: async (id: number): Promise<Artwork> => {
+    const response = await api.patch<Artwork>(`/artists/artworks/${id}/`, {
+      status: 'sold',
+    });
+    return response.data;
+  },
+
   deleteArtwork: async (id: number): Promise<void> => {
     await api.delete(`/artists/artworks/${id}/`);
   },

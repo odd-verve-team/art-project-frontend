@@ -170,6 +170,7 @@ export let mockUserProfile: UserProfile = {
   email: 'mary.jayn@gmail.com',
   phone_number: '+380501234567',
   avatar_url: MOCK_ARTISTS_DETAILS[10].image_url,
+  artworks_limit: 5,
   address: {
     country: 'Ukraine',
     city: 'Kyiv',
