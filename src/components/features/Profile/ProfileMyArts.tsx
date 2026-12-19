@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 
 import { artistsApi } from '@/services/api';
+import { useAppStore } from '@/store/useAppStore';
 import { useArtworkStore } from '@/store/useArtworkStore';
 import { useFavoritesStore } from '@/store/useFavoritesStore';
 import { getFullName } from '@/utils/getFullName';
@@ -33,6 +34,7 @@ export const ProfileMyArts = () => {
   const removeFavoriteLocally = useFavoritesStore(
     (state) => state.removeFavoriteLocally,
   );
+  const openModal = useAppStore((state) => state.openModal);
 
   useEffect(() => {
     if (!user) return;
@@ -108,22 +110,52 @@ export const ProfileMyArts = () => {
   if (!user) return null;
 
   const availableSlots = user.artworks_limit ?? profile.artworks_limit ?? 5;
+  const usedSlots = artworks.filter(
+    (artwork) => artwork.status === 'approved' || artwork.status === 'pending',
+  ).length;
+  const isLimitReached = !isLoading && !error && usedSlots >= availableSlots;
+
+  const newArtBtnClass = `
+    flex items-center justify-center w-full py-[12px]
+    border border-primary text-primary
+    text-[16px] font-[500] uppercase
+    md:py-[14px] md:text-[18px]
+    lg:py-[16px] lg:text-[20px]
+  `;
 
   return (
     <div className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
-      <Link
-        to="/profile/arts/new"
-        className={`
-          flex items-center justify-center w-full py-[12px]
-          border border-primary text-primary
-          text-[16px] font-[500] uppercase
-          transition-all hover:opacity-70 hover:bg-gray-100 duration-300
-          md:py-[14px] md:text-[18px]
-          lg:py-[16px] lg:text-[20px]
-        `}
-      >
-        + New Art
-      </Link>
+      {isLoading || isLimitReached ? (
+        <button
+          type="button"
+          disabled
+          className={`${newArtBtnClass} opacity-50 cursor-not-allowed`}
+        >
+          + New Art
+        </button>
+      ) : (
+        <Link
+          to="/profile/arts/new"
+          className={`${newArtBtnClass} transition-all hover:opacity-70 hover:bg-gray-100 duration-300`}
+        >
+          + New Art
+        </Link>
+      )}
+
+      {isLimitReached && (
+        <div className="flex flex-col items-center gap-[8px] border border-primary/40 px-[16px] py-[12px] text-center">
+          <p className="text-primary text-[11px]/[16px] md:text-[12px]/[18px] uppercase font-[500] tracking-[0.5px]">
+            {`Active artwork limit reached (${usedSlots} / ${availableSlots}). Mark an approved work as sold, delete an active submission, or contact administration to increase your limit.`}
+          </p>
+          <button
+            type="button"
+            onClick={() => openModal('contact-us')}
+            className="text-primary text-[11px] md:text-[12px] uppercase font-[600] tracking-[1px] underline underline-offset-[4px] hover:opacity-70 transition-opacity cursor-pointer"
+          >
+            Contact administration
+          </button>
+        </div>
+      )}
 
       {actionError && (
         <p

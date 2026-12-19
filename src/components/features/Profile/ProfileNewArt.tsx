@@ -1,11 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { artistsApi } from '@/services/api';
+import { useAppStore } from '@/store/useAppStore';
 import { cn } from '@/utils/cn';
 
+import { Loader } from '@/components/ui/Loader';
 import { ProfileFormDropdown } from './ProfileFormDropdown';
 import { ProfileArtUploader } from './ProfileArtUploader';
+
+import type { UserDetail, UserProfile } from '@/types/user';
+import type { ArtistProfile } from '@/types/artist';
 
 import {
   FILTER_LIMITS,
@@ -54,8 +60,48 @@ export interface NewArtFormData {
 }
 
 export const ProfileNewArt = () => {
+  const { user, profile } = useOutletContext<{
+    user: UserDetail | null;
+    profile: UserProfile | ArtistProfile;
+  }>();
+  const navigate = useNavigate();
+  const openModal = useAppStore((state) => state.openModal);
+
+  const [isCheckingSlots, setIsCheckingSlots] = useState(true);
+  const [activeCount, setActiveCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const availableSlots = user?.artworks_limit ?? profile?.artworks_limit ?? 5;
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const checkSlots = async () => {
+      setIsCheckingSlots(true);
+      try {
+        const data = await artistsApi.getArtworks();
+        if (!isCancelled) {
+          const used = data.filter(
+            (art) => art.status === 'approved' || art.status === 'pending',
+          ).length;
+          setActiveCount(used);
+        }
+      } catch {
+        // Backend enforces the slot limit authoritatively on POST
+      } finally {
+        if (!isCancelled) {
+          setIsCheckingSlots(false);
+        }
+      }
+    };
+
+    void checkSlots();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const {
     register,
@@ -104,6 +150,7 @@ export const ProfileNewArt = () => {
     try {
       await artistsApi.createArtwork(formData);
       reset();
+      navigate('/profile/arts', { replace: true });
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to create artwork';
@@ -176,6 +223,44 @@ export const ProfileNewArt = () => {
   });
 
   const isFormReady = isValid && currentImage && !isSubmitting;
+
+  if (isCheckingSlots) {
+    return (
+      <div className="min-h-[200px] flex items-center justify-center">
+        <Loader text="Checking available slots..." compact />
+      </div>
+    );
+  }
+
+  if (activeCount >= availableSlots) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-[16px] border border-primary p-[24px] md:p-[40px] text-center">
+        <h3 className="text-primary text-[16px] md:text-[20px] font-[600] uppercase tracking-[1px]">
+          Artwork limit reached ({activeCount} / {availableSlots})
+        </h3>
+        <p className="text-muted text-[12px]/[18px] md:text-[14px]/[20px] max-w-[520px]">
+          You have reached your active artwork limit ({availableSlots}). Mark an
+          approved artwork as sold, delete an active submission, or contact
+          administration to increase your limit.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-[12px] mt-[8px]">
+          <Link
+            to="/profile/arts"
+            className="px-[20px] py-[10px] border border-primary text-primary text-[12px] font-[500] uppercase tracking-[1px] hover:bg-gray-100 transition-colors"
+          >
+            Back to My Arts
+          </Link>
+          <button
+            type="button"
+            onClick={() => openModal('contact-us')}
+            className="px-[20px] py-[10px] bg-primary text-background text-[12px] font-[500] uppercase tracking-[1px] hover:opacity-80 transition-opacity cursor-pointer"
+          >
+            Contact administration
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form
