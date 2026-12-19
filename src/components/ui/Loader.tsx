@@ -1,9 +1,27 @@
+import { useEffect, useState } from 'react';
+
 interface Props {
   text?: string;
   compact?: boolean;
 }
 
+const COLD_START_DELAY_MS = 5000;
+
 export const Loader = ({ text = 'Loading...', compact = false }: Props) => {
+  const [showSlowNotice, setShowSlowNotice] = useState(false);
+
+  useEffect(() => {
+    if (compact || import.meta.env.VITE_USE_MOCKS === 'true') {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setShowSlowNotice(true);
+    }, COLD_START_DELAY_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [compact]);
+
   return (
     <div
       className={`
@@ -16,6 +34,12 @@ export const Loader = ({ text = 'Loading...', compact = false }: Props) => {
       {text && (
         <p className="text-primary font-[500] uppercase tracking-[1px] text-[14px]">
           {text}
+        </p>
+      )}
+
+      {showSlowNotice && (
+        <p className="text-muted font-[400] uppercase tracking-[0.5px] text-[11px]/[16px] text-center max-w-[320px] px-[16px]">
+          Waking up server — first load may take up to 50s...
         </p>
       )}
 

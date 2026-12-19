@@ -1,26 +1,29 @@
 import { http, HttpResponse, delay } from 'msw';
-import type { UserRole, ApplicationStatus } from '@/types/user';
+import type { UserRole, ApplicationStatus, UserDetail } from '@/types/user';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '';
 
 function resolveUserRole(email: string): {
+  id: number;
   role: UserRole;
   application_status: ApplicationStatus | null;
 } {
   if (email.startsWith('artist')) {
-    return { role: 'artist', application_status: 'approved' };
+    return { id: 10, role: 'artist', application_status: 'approved' };
   }
   if (email.startsWith('admin')) {
-    return { role: 'admin', application_status: null };
+    return { id: 99, role: 'admin', application_status: null };
   }
   if (email.startsWith('pending')) {
-    return { role: 'user', application_status: 'pending' };
+    return { id: 1, role: 'user', application_status: 'pending' };
   }
   if (email.startsWith('rejected')) {
-    return { role: 'user', application_status: 'rejected' };
+    return { id: 1, role: 'user', application_status: 'rejected' };
   }
-  return { role: 'user', application_status: null };
+  return { id: 1, role: 'user', application_status: null };
 }
+
+let currentMockUser: UserDetail | null = null;
 
 export const authHandlers = [
   http.post(`${baseURL}/users/code/`, async ({ request }) => {
@@ -57,7 +60,14 @@ export const authHandlers = [
       );
     }
 
-    const { role, application_status } = resolveUserRole(body.email);
+    const { id, role, application_status } = resolveUserRole(body.email);
+    currentMockUser = {
+      id,
+      email: body.email,
+      role,
+      application_status,
+      artworks_limit: 5,
+    };
 
     return HttpResponse.json(
       {
@@ -65,15 +75,22 @@ export const authHandlers = [
           access_token: `mock-access-token-${Date.now()}`,
           refresh_token: `mock-refresh-token-${Date.now()}`,
         },
-        user: {
-          id: 'user-mock-1',
-          email: body.email,
-          role,
-          application_status,
-        },
+        user: currentMockUser,
       },
       { status: 200 },
     );
+  }),
+
+  http.get(`${baseURL}/users/me/`, async () => {
+    await delay(200);
+    if (!currentMockUser) {
+      return HttpResponse.json(
+        { detail: 'Authentication credentials were not provided.' },
+        { status: 401 },
+      );
+    }
+
+    return HttpResponse.json(currentMockUser, { status: 200 });
   }),
 
   http.post(`${baseURL}/users/refresh/`, async ({ request }) => {
@@ -98,6 +115,7 @@ export const authHandlers = [
 
   http.post(`${baseURL}/users/logout/`, async () => {
     await delay(200);
+    currentMockUser = null;
     return HttpResponse.json(
       { message: 'Logged out successfully' },
       { status: 200 },
