@@ -5,6 +5,7 @@ import { Loader } from '@/components/ui/Loader';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 
 import ArrowIcon from '@/assets/social-arrow-icon.svg';
+import CloseIcon from '@/assets/close-icon.svg';
 import { formatDate } from '@/utils/formatDate';
 import { cn } from '@/utils/cn';
 
@@ -31,15 +32,18 @@ const CONTENT_CLASS = cn(
 
 export const ProfileNotifications = () => {
   const shouldReduceMotion = useReducedMotion();
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  const fetchNotifications = useNotificationsStore((state => state.fetchNotifications));
-  const notifications = useNotificationsStore((state => state.notifications));
+  const fetchNotifications = useNotificationsStore((state) => state.fetchNotifications);
+  const deleteNotification = useNotificationsStore((state) => state.deleteNotification);
+  const notifications = useNotificationsStore((state) => state.notifications);
   const isLoading = useNotificationsStore((state) => state.isLoading);
   const error = useNotificationsStore((state) => state.error);
+  const deletingId = useNotificationsStore((state) => state.deletingId);
+  const deleteError = useNotificationsStore((state) => state.deleteError);
 
-  const toggleNotification = (index: number) => {
-    setExpandedIndex((prev) => (prev === index ? null : index));
+  const toggleNotification = (id: number) => {
+    setExpandedId((prev) => (prev === id ? null : id));
   };
 
   useEffect(() => {
@@ -72,91 +76,130 @@ export const ProfileNotifications = () => {
       </div>
     );
   } else {
-    content = notifications.map((item, index) => {
-      const isOpen = expandedIndex === index;
-      const hasBorder = index !== notifications.length - 1;
-
-      return (
-        <div
-          key={`${item.created_at}-${index}`}
-          className={cn(
-            'flex flex-col items-start',
-            hasBorder && 'border-b border-primary',
-          )}
-        >
-          <button
-            type="button"
-            disabled={!item.message_body}
-            aria-expanded={item.message_body ? isOpen : undefined}
-            onClick={() => item.message_body && toggleNotification(index)}
-            className={cn(
-              `w-full flex flex-col items-start text-left p-[8px_16px] outline-none
-              focus-visible:ring-1 focus-visible:ring-primary
-              md:flex-row md:items-center md:gap-[20px]
-              lg:py-[16px] lg:px-[8px] lg:gap-[24px]`,
-              item.message_body ? 'cursor-pointer' : 'cursor-default',
-            )}
+    content = (
+      <>
+        {deleteError && (
+          <p
+            role="alert"
+            className="mb-[12px] text-red-500 text-[11px] uppercase font-[500] tracking-[1px] text-center"
           >
-            <span className={DATE_CLASS}>{formatDate(item.created_at)}</span>
+            {deleteError}
+          </p>
+        )}
 
-            <div className="w-full flex justify-between items-start gap-[8px] flex-1 min-w-0">
-              <div
-                className={`
-                  ${TITLE_CLASS}
-                  ${isOpen ? 'text-muted whitespace-normal' : 'text-primary truncate'}
-                `}
-              >
-                {item.title}
+        {notifications.map((item, index) => {
+          const isOpen = expandedId === item.id;
+          const isDeleting = deletingId === item.id;
+          const hasBorder = index !== notifications.length - 1;
+
+          return (
+            <div
+              key={item.id}
+              className={cn(
+                'flex flex-col items-start',
+                hasBorder && 'border-b border-primary',
+              )}
+            >
+              <div className="w-full flex items-start md:items-center gap-[8px]">
+                <button
+                  type="button"
+                  disabled={!item.message_body}
+                  aria-expanded={item.message_body ? isOpen : undefined}
+                  onClick={() => item.message_body && toggleNotification(item.id)}
+                  className={cn(
+                    `flex-1 min-w-0 flex flex-col items-start text-left p-[8px_0_8px_16px] outline-none
+                    focus-visible:ring-1 focus-visible:ring-primary
+                    md:flex-row md:items-center md:gap-[20px]
+                    lg:py-[16px] lg:pl-[8px] lg:pr-0 lg:gap-[24px]`,
+                    item.message_body ? 'cursor-pointer' : 'cursor-default',
+                  )}
+                >
+                  <span className={DATE_CLASS}>{formatDate(item.created_at)}</span>
+
+                  <div className="w-full flex justify-between items-start gap-[8px] flex-1 min-w-0">
+                    <div
+                      className={`
+                        ${TITLE_CLASS}
+                        ${isOpen ? 'text-muted whitespace-normal' : 'text-primary truncate'}
+                      `}
+                    >
+                      {item.title}
+                    </div>
+
+                    {item.message_body && (
+                      <img
+                        src={ArrowIcon}
+                        aria-hidden="true"
+                        className={cn(
+                          'w-[8px] h-[8px] mt-[8px] shrink-0 invert transition-transform duration-300 ease-in-out motion-reduce:transition-none',
+                          '-rotate-45',
+                          isOpen && 'rotate-[135deg]',
+                        )}
+                      />
+                    )}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Delete notification"
+                  disabled={isDeleting}
+                  onClick={() => {
+                    if (isOpen) setExpandedId(null);
+                    void deleteNotification(item.id);
+                  }}
+                  className={cn(
+                    `shrink-0 p-[12px] mt-[4px] md:mt-0 cursor-pointer outline-none
+                    opacity-40 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-primary
+                    transition-opacity duration-200`,
+                    isDeleting && 'opacity-20 cursor-not-allowed',
+                  )}
+                >
+                  <img
+                    src={CloseIcon}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-[10px] h-[10px]"
+                  />
+                </button>
               </div>
 
-              {item.message_body && (
-                <img
-                  src={ArrowIcon}
-                  aria-hidden="true"
-                  className={cn(
-                    'w-[8px] h-[8px] mt-[8px] shrink-0 invert transition-transform duration-300 ease-in-out motion-reduce:transition-none',
-                    '-rotate-45',
-                    isOpen && 'rotate-[135deg]',
-                  )}
-                />
-              )}
+              <AnimatePresence initial={false}>
+                {isOpen && item.message_body && (
+                  <motion.div
+                    key={`notification-body-${item.id}`}
+                    initial={
+                      shouldReduceMotion
+                        ? { height: 'auto', opacity: 1 }
+                        : { height: 0, opacity: 0 }
+                    }
+                    animate={{
+                      height: 'auto',
+                      opacity: 1,
+                      transition: shouldReduceMotion
+                        ? { duration: 0 }
+                        : { duration: 0.25, ease: 'easeInOut' },
+                    }}
+                    exit={
+                      shouldReduceMotion
+                        ? { height: 0, opacity: 0, transition: { duration: 0 } }
+                        : {
+                            height: 0,
+                            opacity: 0,
+                            transition: { duration: 0.2, ease: 'easeOut' },
+                          }
+                    }
+                    className="w-full overflow-hidden px-[16px] lg:px-[8px]"
+                  >
+                    <div className={CONTENT_CLASS}>{item.message_body}</div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </button>
-
-          <AnimatePresence initial={false}>
-            {isOpen && item.message_body && (
-              <motion.div
-                key={`notification-body-${index}`}
-                initial={
-                  shouldReduceMotion
-                    ? { height: 'auto', opacity: 1 }
-                    : { height: 0, opacity: 0 }
-                }
-                animate={{
-                  height: 'auto',
-                  opacity: 1,
-                  transition: shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.25, ease: 'easeInOut' },
-                }}
-                exit={
-                  shouldReduceMotion
-                    ? { height: 0, opacity: 0, transition: { duration: 0 } }
-                    : {
-                        height: 0,
-                        opacity: 0,
-                        transition: { duration: 0.2, ease: 'easeOut' },
-                      }
-                }
-                className="w-full overflow-hidden px-[16px] lg:px-[8px]"
-              >
-                <div className={CONTENT_CLASS}>{item.message_body}</div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      );
-    });
+          );
+        })}
+      </>
+    );
   }
 
   return (
