@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 
+import { syncCurrentUser } from '@/store/sessionSync';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
 
@@ -33,6 +35,12 @@ export const ProfileLayout = () => {
   const isLoading = useProfileStore((state) => state.isLoading);
   const error = useProfileStore((state) => state.error);
   const fetchProfile = useProfileStore((state) => state.fetchProfile);
+
+  useEffect(() => {
+    if (user?.application_status === 'pending') {
+      void syncCurrentUser();
+    }
+  }, [user?.application_status]);
 
   const firstName = profile?.first_name || 'User';
   const lastName = profile?.last_name || 'Name';

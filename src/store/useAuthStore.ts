@@ -28,6 +28,42 @@ interface AuthActions {
   logout: () => Promise<void>;
 }
 
+export const migrateAuthState = (
+  persistedState: unknown,
+  version: number,
+): AuthState => {
+  if (!persistedState || typeof persistedState !== 'object') {
+    return { ...initialState };
+  }
+
+  const state = persistedState as Partial<AuthState>;
+  const user = state.user;
+  const hasMockToken =
+    typeof state.accessToken === 'string' &&
+    state.accessToken.startsWith('mock-');
+  const hasInvalidUserId = user !== null && user !== undefined && typeof user.id !== 'number';
+
+  if (version < 2 && (hasMockToken || hasInvalidUserId)) {
+    return { ...initialState };
+  }
+
+  const normalizedUser: UserDetail | null =
+    user && typeof user.id === 'number'
+      ? {
+          ...user,
+          artworks_limit:
+            typeof user.artworks_limit === 'number' ? user.artworks_limit : 5,
+        }
+      : null;
+
+  return {
+    accessToken: state.accessToken ?? null,
+    refreshToken: state.refreshToken ?? null,
+    user: normalizedUser,
+    isAuthenticated: Boolean(state.isAuthenticated && normalizedUser),
+  };
+};
+
 export const useAuthStore = create<AuthState & AuthActions>()(
   persist(
     (set) => ({
@@ -71,7 +107,8 @@ export const useAuthStore = create<AuthState & AuthActions>()(
     }),
     {
       name: 'auth-storage',
-      version: 1,
+      version: 2,
+      migrate: migrateAuthState,
     },
   ),
 );

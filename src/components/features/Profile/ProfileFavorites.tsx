@@ -13,6 +13,7 @@ export const ProfileFavorites = () => {
   const { user } = useOutletContext<{ user: UserDetail | null }>();
 
   const favorites = useFavoritesStore((state) => state.favorites);
+  const hasLoaded = useFavoritesStore((state) => state.hasLoaded);
   const isLoading = useFavoritesStore((state) => state.isLoading);
   const error = useFavoritesStore((state) => state.error);
   const fetchFavorites = useFavoritesStore((state) => state.fetchFavorites);
@@ -20,8 +21,10 @@ export const ProfileFavorites = () => {
   const artworks = favorites.map((item) => item.artwork);
 
   useEffect(() => {
-    fetchFavorites();
-  }, [fetchFavorites]);
+    if (!hasLoaded && !isLoading) {
+      void fetchFavorites();
+    }
+  }, [hasLoaded, isLoading, fetchFavorites]);
 
   if (!user) return null;
 

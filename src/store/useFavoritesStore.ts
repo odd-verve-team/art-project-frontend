@@ -7,6 +7,7 @@ import type { Artwork, FavoriteItem } from '@/types/artwork';
 interface FavoritesState {
   favorites: FavoriteItem[];
   favoriteArtworkIds: Set<number>;
+  hasLoaded: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -14,6 +15,7 @@ interface FavoritesState {
 const initialState: FavoritesState = {
   favorites: [],
   favoriteArtworkIds: new Set(),
+  hasLoaded: false,
   isLoading: false,
   error: null,
 };
@@ -47,6 +49,7 @@ export const useFavoritesStore = create<FavoritesState & FavoritesActions>((set,
       set({
         favorites: items,
         favoriteArtworkIds: new Set(items.map((item) => item.artwork.id)),
+        hasLoaded: true,
       });
     } catch (error) {
       const errorMessage =
