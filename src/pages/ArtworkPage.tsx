@@ -19,6 +19,7 @@ export const ArtworkPage = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
 
   const currentArtwork = useArtworkStore((state) => state.currentArtwork);
   const fetchArtworkById = useArtworkStore((state) => state.fetchArtworkById);
@@ -31,12 +32,18 @@ export const ArtworkPage = () => {
     return () => clearCurrentArtwork();
   }, [id, fetchArtworkById, clearCurrentArtwork]);
 
+  const isOwnArtwork = Boolean(
+    user && currentArtwork?.artist?.id && Number(user.id) === currentArtwork.artist.id,
+  );
+  const canPurchase = Boolean(
+    currentArtwork && currentArtwork.status === 'approved' && !isOwnArtwork,
+  );
+
   useEffect(() => {
     if (
       !isLoading &&
       isAuthenticated &&
-      currentArtwork &&
-      currentArtwork.status !== 'sold' &&
+      canPurchase &&
       location.hash === '#order-form'
     ) {
       const formElement = document.getElementById('order-form');
@@ -44,7 +51,7 @@ export const ArtworkPage = () => {
         formElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
-  }, [isLoading, isAuthenticated, currentArtwork, location.hash]);
+  }, [isLoading, isAuthenticated, canPurchase, location.hash]);
 
   if (isLoading) {
     return <Loader />;
@@ -62,8 +69,7 @@ export const ArtworkPage = () => {
     );
   }
 
-  const { title, status } = currentArtwork;
-  const isSold = status === 'sold';
+  const { title } = currentArtwork;
 
   return (
     <div
@@ -156,7 +162,7 @@ export const ArtworkPage = () => {
         </div>
       </div>
 
-      {!isSold && (
+      {canPurchase && (
         <ArtworkOrderForm
           artwork={currentArtwork}
           className={`
