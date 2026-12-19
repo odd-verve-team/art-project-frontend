@@ -49,6 +49,8 @@ interface ArtworkActions {
   fetchFeaturedArtworks: () => Promise<void>;
   fetchArtworkById: (id: number) => Promise<void>;
   clearCurrentArtwork: () => void;
+  markArtworkSoldInCache: (id: number) => void;
+  removeArtworkFromCache: (id: number) => void;
   setFilters: (filters: GalleryFilterState) => void;
   setSort: (sort?: ArtworkSort) => void;
   clearError: () => void;
@@ -140,6 +142,26 @@ export const useArtworkStore = create<ArtworkState & ArtworkActions>(
       latestDetailFetchId += 1;
       set({ currentArtwork: null, detailError: null, isDetailLoading: false });
     },
+    markArtworkSoldInCache: (id) =>
+      set((state) => ({
+        galleryArtworks: state.galleryArtworks.map((art) =>
+          art.id === id ? { ...art, status: 'sold' } : art,
+        ),
+        featuredArtworks: state.featuredArtworks.map((art) =>
+          art.id === id ? { ...art, status: 'sold' } : art,
+        ),
+        currentArtwork:
+          state.currentArtwork?.id === id
+            ? { ...state.currentArtwork, status: 'sold' }
+            : state.currentArtwork,
+      })),
+    removeArtworkFromCache: (id) =>
+      set((state) => ({
+        galleryArtworks: state.galleryArtworks.filter((art) => art.id !== id),
+        featuredArtworks: state.featuredArtworks.filter((art) => art.id !== id),
+        currentArtwork:
+          state.currentArtwork?.id === id ? null : state.currentArtwork,
+      })),
     setFilters: (filters) => set({ filters }),
     setSort: (sort) => set({ sort }),
     clearError: () =>

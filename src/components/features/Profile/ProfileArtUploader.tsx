@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import ReactCrop, { type Crop, type PixelCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import ImageIcon from '@/assets/image-icon.svg';
@@ -46,6 +46,16 @@ export const ProfileArtUploader = ({ currentImage, onImageSelect }: Props) => {
 
   const imgRef = useRef<HTMLImageElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const activePreviewUrl = currentImage ? previewUrl : null;
 
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -129,12 +139,12 @@ export const ProfileArtUploader = ({ currentImage, onImageSelect }: Props) => {
           onChange={onFileChange}
         />
 
-        {currentImage && previewUrl ? (
-          <div className="flex items-center justify-center w-full h-full p-[20px]">
+        {activePreviewUrl ? (
+          <div className="flex items-center justify-center min-h-0 min-w-0 w-full h-full p-[16px] md:p-[20px]">
             <img
-              src={previewUrl}
+              src={activePreviewUrl}
               alt="Preview"
-              className="max-w-full max-h-full object-contain"
+              className="w-full h-full object-contain"
             />
           </div>
         ) : (
@@ -170,21 +180,22 @@ export const ProfileArtUploader = ({ currentImage, onImageSelect }: Props) => {
         >
           <div
             className={`
-              relative flex items-center justify-center 
-              w-full max-w-[90vw] max-h-[70vh]
-              bg-black/50 overflow-auto
+              relative flex items-center justify-center
+              max-w-[90vw] max-h-[70dvh]
+              bg-black/50
             `}
           >
             <ReactCrop
               crop={crop}
               onChange={(_, percentCrop) => setCrop(percentCrop)}
               onComplete={(c) => setCompletedCrop(c)}
+              className="max-w-full"
             >
               <img
                 ref={imgRef}
                 src={imageSrcToCrop}
                 alt="Crop preview"
-                className="max-h-[70vh] w-auto object-contain"
+                className="block max-h-[65dvh] max-w-[88vw] w-auto h-auto object-contain"
               />
             </ReactCrop>
           </div>

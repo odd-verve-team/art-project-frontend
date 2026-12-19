@@ -23,6 +23,7 @@ const initialState: FavoritesState = {
 interface FavoritesActions {
   fetchFavorites: () => Promise<void>;
   toggleFavorite: (artwork: Artwork) => Promise<void>;
+  removeFavoriteLocally: (artworkId: number) => void;
   clearFavorites: () => void;
 }
 
@@ -102,6 +103,18 @@ export const useFavoritesStore = create<FavoritesState & FavoritesActions>((set,
       });
     }
   },
+
+  removeFavoriteLocally: (artworkId) =>
+    set((state) => {
+      const nextIds = new Set(state.favoriteArtworkIds);
+      nextIds.delete(artworkId);
+      return {
+        favorites: state.favorites.filter(
+          (item) => item.artwork.id !== artworkId,
+        ),
+        favoriteArtworkIds: nextIds,
+      };
+    }),
 
   clearFavorites: () => set(initialState),
 }));
