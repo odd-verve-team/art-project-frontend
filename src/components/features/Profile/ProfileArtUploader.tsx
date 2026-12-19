@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import ReactCrop, { type Crop, type PixelCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 import ImageIcon from '@/assets/image-icon.svg';
@@ -104,11 +104,31 @@ export const ProfileArtUploader = ({ currentImage, onImageSelect }: Props) => {
     setCompletedCrop(null);
   };
 
-  const handleCancelCrop = () => {
+  const handleCancelCrop = useCallback(() => {
     setImageSrcToCrop(null);
     setCrop(undefined);
     setCompletedCrop(null);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!imageSrcToCrop) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        handleCancelCrop();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [imageSrcToCrop, handleCancelCrop]);
 
   const handleRemoveImage = () => {
     onImageSelect(null);
@@ -172,42 +192,46 @@ export const ProfileArtUploader = ({ currentImage, onImageSelect }: Props) => {
 
       {imageSrcToCrop && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Crop artwork image"
           className={`
             fixed inset-0 z-[100]
-            flex flex-col items-center justify-center
-            bg-black/95 p-[20px]
+            flex flex-col items-center justify-center gap-[20px]
+            bg-black/95 p-4 sm:p-6 overflow-hidden
           `}
         >
-          <div
-            className={`
-              relative flex items-center justify-center
-              max-w-[90vw] max-h-[70dvh]
-              bg-black/50
-            `}
-          >
+          <div className="min-h-0 flex items-center justify-center">
             <ReactCrop
               crop={crop}
               onChange={(_, percentCrop) => setCrop(percentCrop)}
               onComplete={(c) => setCompletedCrop(c)}
-              className="max-w-full"
+              style={{
+                maxHeight: 'calc(100dvh - 160px)',
+                maxWidth: 'calc(100vw - 48px)',
+              }}
             >
               <img
                 ref={imgRef}
                 src={imageSrcToCrop}
                 alt="Crop preview"
-                className="block max-h-[65dvh] max-w-[88vw] w-auto h-auto object-contain"
+                style={{
+                  maxHeight: 'calc(100dvh - 160px)',
+                  maxWidth: 'calc(100vw - 48px)',
+                }}
+                className="block w-auto h-auto"
               />
             </ReactCrop>
           </div>
 
-          <div className="flex gap-[16px] mt-[24px]">
+          <div className="shrink-0 flex items-center justify-center gap-[16px]">
             <button
               type="button"
               onClick={handleCancelCrop}
               className={`
                 px-[20px] py-[10px] border border-white
                 text-[12px] text-white tracking-[1px] uppercase
-                hover:bg-white/10 transition-colors
+                hover:bg-white/10 transition-colors cursor-pointer
               `}
             >
               Cancel
@@ -218,10 +242,10 @@ export const ProfileArtUploader = ({ currentImage, onImageSelect }: Props) => {
               className={`
                 px-[20px] py-[10px] bg-white
                 text-[12px] text-black tracking-[1px] uppercase
-                hover:bg-gray-200 transition-colors
+                hover:bg-gray-200 transition-colors cursor-pointer
               `}
             >
-              Save Image
+              Crop image
             </button>
           </div>
         </div>

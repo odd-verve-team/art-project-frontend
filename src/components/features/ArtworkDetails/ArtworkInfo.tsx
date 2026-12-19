@@ -118,15 +118,15 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
 
         <div 
           className={`
-            flex items-center justify-between
+            flex flex-wrap items-center justify-between gap-x-[12px] gap-y-[12px]
             mt-[22px] mb-[12px]
             lg:mt-auto lg:mb-[0px]
           `}
         >
-          <div className="flex items-center text-primary">
+          <div className="flex items-center text-primary shrink-0">
             <span 
               className={`
-                font-[300] uppercase w-[80px] text-[16px]
+                font-[300] uppercase shrink-0 w-[80px] text-[16px]
                 lg:text-[min(1.66vw,24px)] lg:w-[min(8.33vw,120px)]
               `}
             >
@@ -134,7 +134,7 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
             </span>
             <span 
               className={`
-                flex items-center gap-[4px] font-[600]
+                flex items-center gap-[4px] font-[600] whitespace-nowrap
                 text-[24px] lg:text-[min(1.66vw,24px)]
               `}
             >
@@ -146,9 +146,9 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
           {!canPurchase ? (
             <span
               className={`
-                border border-primary px-[24px] py-[10px]
-                text-[14px]/[24px] font-[500] tracking-[1px] uppercase text-muted whitespace-nowrap
-                lg:py-[min(0.69vw,10px)] lg:px-[min(1.87vw,27px)] lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)]
+                border border-primary px-[14px] py-[8px]
+                text-[12px]/[18px] font-[500] tracking-[1px] uppercase text-muted whitespace-nowrap
+                lg:py-[min(0.62vw,9px)] lg:px-[min(1.11vw,16px)] lg:text-[min(0.97vw,14px)] lg:leading-[min(1.38vw,20px)]
               `}
             >
               {statusBadgeLabel}

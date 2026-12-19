@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getArtworkStatusMeta } from '@/utils/getArtworkStatusMeta';
 import { formatSlashDate } from '@/utils/formatDate';
 import { getMediumLabel } from '@/utils/formatArtworkLabels';
@@ -99,7 +100,12 @@ export const ProfileArtCard = ({
               xl:text-[36px]/[40px]
             `}
           >
-            {title}
+            <Link
+              to={`/gallery/${id}`}
+              className="inline-block hover:opacity-70 transition-opacity duration-300"
+            >
+              {title}
+            </Link>
           </h3>
           <span
             className={`

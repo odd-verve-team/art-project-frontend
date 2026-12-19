@@ -14,6 +14,7 @@ import { ArtworkAuthorInfo } from '@/components/features/ArtworkDetails/ArtworkA
 import { Loader } from '@/components/ui/Loader';
 import { BackButton } from '@/components/ui/BackButton';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
+import { cn } from '@/utils/cn';
 
 export const ArtworkPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -104,10 +105,10 @@ export const ArtworkPage = () => {
       </div>
 
       <div
-        className={`
-          flex flex-col
-          lg:grid lg:grid-cols-[2fr_1fr] lg:max-w-[1440px] lg:mx-auto lg:border-x lg:border-primary
-        `}
+        className={cn(
+          'flex flex-col lg:grid lg:grid-cols-[2fr_1fr] lg:max-w-[1440px] lg:mx-auto lg:border-x lg:border-primary',
+          !canPurchase && 'lg:border-b lg:mb-[48px]',
+        )}
       >
         <div
           className={`
@@ -162,12 +163,17 @@ export const ArtworkPage = () => {
         </div>
       </div>
 
-      {canPurchase && (
+      {canPurchase ? (
         <ArtworkOrderForm
           artwork={currentArtwork}
           className={`
             lg:max-w-[1440px] lg:mx-auto
           `}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="border-t border-primary -mx-global h-[24px] md:h-[32px] lg:hidden"
         />
       )}
     </div>
