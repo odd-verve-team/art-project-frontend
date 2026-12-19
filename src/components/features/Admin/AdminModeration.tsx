@@ -29,6 +29,7 @@ export const AdminModeration = () => {
     submittingId,
     error,
     initModeration,
+    refreshModeration,
     setActiveTab,
     setStatusFilter,
     setSort,
@@ -125,6 +126,8 @@ export const AdminModeration = () => {
           artists: artistCounts.all,
         }}
         lastUpdatedAt={lastUpdatedAt}
+        onRefresh={() => void refreshModeration()}
+        isRefreshing={isLoading}
       />
 
       <ModerationToolbar

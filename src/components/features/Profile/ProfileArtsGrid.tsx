@@ -1,9 +1,13 @@
-import { ProfileArtCard } from '@/components/features/Profile/ProfileArtCard'
+import { ProfileArtCard } from '@/components/features/Profile/ProfileArtCard';
 import type { ArtistArtworkListItem } from '@/types/artwork';
 
 interface Props {
   artworks: ArtistArtworkListItem[];
   artistName: string;
+  availableSlots: number;
+  actingId: number | null;
+  onMarkSold: (id: number) => void;
+  onDelete: (id: number) => void;
 }
 
 const getSortedArtworks = (artworksList: ArtistArtworkListItem[]) => {
@@ -15,14 +19,18 @@ const getSortedArtworks = (artworksList: ArtistArtworkListItem[]) => {
   ];
 };
 
-export const ProfileArtsGrid = ({ artworks, artistName }: Props) => {
+export const ProfileArtsGrid = ({
+  artworks,
+  artistName,
+  availableSlots,
+  actingId,
+  onMarkSold,
+  onDelete,
+}: Props) => {
   const sortedArtworks = getSortedArtworks(artworks);
-
-  //! TODO: Implement dynamic slot logic later
-  //? availableSlots = user.number_of_paid_cell || 5
-  //? usedSlots = artworks (pending + approved).length
-  const availableSlots = 5;
-  const usedSlots = 2;
+  const usedSlots = artworks.filter(
+    (artwork) => artwork.status === 'approved' || artwork.status === 'pending',
+  ).length;
 
   return (
     <div
@@ -48,9 +56,12 @@ export const ProfileArtsGrid = ({ artworks, artistName }: Props) => {
             key={artwork.id}
             artwork={artwork}
             artistName={artistName}
+            isActing={actingId === artwork.id}
+            onMarkSold={onMarkSold}
+            onDelete={onDelete}
           />
         ))}
       </div>
     </div>
-  )
-}
+  );
+};

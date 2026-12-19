@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 import type { Artwork } from '@/types/artwork';
 import type { ModerationDecision } from '@/types/moderation';
-import { CATEGORY_OPTIONS, MEDIUM_OPTIONS } from '@/constants/gallery';
 
 import { cn } from '@/utils/cn';
+import { getCategoryLabel, getMediumLabel } from '@/utils/formatArtworkLabels';
 import { formatSlashDate, formatSlashDateTime } from '@/utils/formatDate';
 import { formatEuroPrice } from '@/utils/formatEuroPrice';
 import { getFullName } from '@/utils/getFullName';
@@ -59,13 +59,9 @@ export const ModerationPaintingCard = ({
     getFullName(artwork.artist.first_name, artwork.artist.last_name) ||
     'Unknown Artist';
 
-  const mediumLabel =
-    MEDIUM_OPTIONS.find((option) => option.value === artwork.medium)?.label ??
-    artwork.medium;
+  const mediumLabel = getMediumLabel(artwork.medium);
 
-  const categoryLabel =
-    CATEGORY_OPTIONS.find((option) => option.value === artwork.category)
-      ?.label ?? artwork.category;
+  const categoryLabel = getCategoryLabel(artwork.category);
 
   const formattedPrice = formatEuroPrice(artwork.price);
 

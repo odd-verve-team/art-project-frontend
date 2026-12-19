@@ -7,6 +7,7 @@ import type { Artwork, FavoriteItem } from '@/types/artwork';
 interface FavoritesState {
   favorites: FavoriteItem[];
   favoriteArtworkIds: Set<number>;
+  hasLoaded: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -14,6 +15,7 @@ interface FavoritesState {
 const initialState: FavoritesState = {
   favorites: [],
   favoriteArtworkIds: new Set(),
+  hasLoaded: false,
   isLoading: false,
   error: null,
 };
@@ -21,6 +23,7 @@ const initialState: FavoritesState = {
 interface FavoritesActions {
   fetchFavorites: () => Promise<void>;
   toggleFavorite: (artwork: Artwork) => Promise<void>;
+  removeFavoriteLocally: (artworkId: number) => void;
   clearFavorites: () => void;
 }
 
@@ -47,6 +50,7 @@ export const useFavoritesStore = create<FavoritesState & FavoritesActions>((set,
       set({
         favorites: items,
         favoriteArtworkIds: new Set(items.map((item) => item.artwork.id)),
+        hasLoaded: true,
       });
     } catch (error) {
       const errorMessage =
@@ -99,6 +103,18 @@ export const useFavoritesStore = create<FavoritesState & FavoritesActions>((set,
       });
     }
   },
+
+  removeFavoriteLocally: (artworkId) =>
+    set((state) => {
+      const nextIds = new Set(state.favoriteArtworkIds);
+      nextIds.delete(artworkId);
+      return {
+        favorites: state.favorites.filter(
+          (item) => item.artwork.id !== artworkId,
+        ),
+        favoriteArtworkIds: nextIds,
+      };
+    }),
 
   clearFavorites: () => set(initialState),
 }));

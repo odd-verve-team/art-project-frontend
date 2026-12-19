@@ -18,6 +18,10 @@ interface ModerationState {
   activeTab: ModerationTab;
   statusFilter: ModerationStatusFilter;
   sort: ModerationSort;
+  allArtworks: Artwork[];
+  allArtistApplications: ArtistApplication[];
+  artworksHasMore: boolean;
+  artistsHasMore: boolean;
   artworks: Artwork[];
   artistApplications: ArtistApplication[];
   artworkCounts: ModerationCounts;
@@ -29,7 +33,8 @@ interface ModerationState {
 }
 
 interface ModerationActions {
-  initModeration: () => Promise<void>;
+  initModeration: (force?: boolean) => Promise<void>;
+  refreshModeration: () => Promise<void>;
   fetchActiveTab: () => Promise<void>;
   setActiveTab: (tab: ModerationTab) => void;
   setStatusFilter: (status: ModerationStatusFilter) => void;
@@ -56,6 +61,10 @@ const initialState: ModerationState = {
   activeTab: 'paintings',
   statusFilter: 'all',
   sort: 'date_desc',
+  allArtworks: [],
+  allArtistApplications: [],
+  artworksHasMore: false,
+  artistsHasMore: false,
   artworks: [],
   artistApplications: [],
   artworkCounts: { ...EMPTY_COUNTS },
@@ -93,6 +102,49 @@ const applyDecisionToCounts = (
   [decision]: prev[decision] + 1,
 });
 
+const compareByDateAndId = <T extends { id: number; created_at: string }>(
+  a: T,
+  b: T,
+  sort: ModerationSort,
+): number => {
+  const timeA = new Date(a.created_at).getTime();
+  const timeB = new Date(b.created_at).getTime();
+  const dateDiff =
+    Number.isNaN(timeA) || Number.isNaN(timeB)
+      ? a.created_at.localeCompare(b.created_at)
+      : timeA - timeB;
+
+  if (dateDiff !== 0) {
+    return sort === 'date_asc' ? dateDiff : -dateDiff;
+  }
+
+  return sort === 'date_asc' ? a.id - b.id : b.id - a.id;
+};
+
+const deriveVisibleArtworks = (
+  items: Artwork[],
+  statusFilter: ModerationStatusFilter,
+  sort: ModerationSort,
+): Artwork[] => {
+  const filtered =
+    statusFilter === 'all'
+      ? items
+      : items.filter((item) => item.status === statusFilter);
+  return [...filtered].sort((a, b) => compareByDateAndId(a, b, sort));
+};
+
+const deriveVisibleArtists = (
+  items: ArtistApplication[],
+  statusFilter: ModerationStatusFilter,
+  sort: ModerationSort,
+): ArtistApplication[] => {
+  const filtered =
+    statusFilter === 'all'
+      ? items
+      : items.filter((item) => item.application_status === statusFilter);
+  return [...filtered].sort((a, b) => compareByDateAndId(a, b, sort));
+};
+
 const getErrorMessage = (error: unknown, fallback: string): string =>
   (error as { message?: string })?.message || fallback;
 
@@ -100,32 +152,27 @@ export const useModerationStore = create<ModerationState & ModerationActions>(
   (set, get) => ({
     ...initialState,
 
-    initModeration: async () => {
+    initModeration: async (force = false) => {
       const authUser = useAuthStore.getState().user;
       if (!authUser) {
         return;
       }
 
+      if (!force && get().lastUpdatedAt !== null) {
+        return;
+      }
+
       const startedForUserId = authUser.id;
       const fetchId = ++latestFetchId;
-      const { activeTab, statusFilter, sort } = get();
-
-      const activeParams: GetModerationParams = {
-        ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
-        sort,
-      };
-      const backgroundParams: GetModerationParams = { sort };
+      const { statusFilter, sort } = get();
+      const baseParams: GetModerationParams = { sort: 'date_desc' };
 
       set({ isLoading: true, error: null });
 
       try {
         const [artworksRes, artistsRes] = await Promise.all([
-          moderationApi.getArtworks(
-            activeTab === 'paintings' ? activeParams : backgroundParams,
-          ),
-          moderationApi.getArtistApplications(
-            activeTab === 'artists' ? activeParams : backgroundParams,
-          ),
+          moderationApi.getArtworks(baseParams),
+          moderationApi.getArtistApplications(baseParams),
         ]);
 
         if (
@@ -135,13 +182,27 @@ export const useModerationStore = create<ModerationState & ModerationActions>(
           return;
         }
 
+        const allArtworks = artworksRes.data;
+        const allArtistApplications = artistsRes.data;
+        const artworksHasMore = artworksRes.meta.total > allArtworks.length;
+        const artistsHasMore =
+          artistsRes.meta.total > allArtistApplications.length;
+
         set({
-          artworks: artworksRes.data,
-          artistApplications: artistsRes.data,
+          allArtworks,
+          allArtistApplications,
+          artworksHasMore,
+          artistsHasMore,
+          artworks: deriveVisibleArtworks(allArtworks, statusFilter, sort),
+          artistApplications: deriveVisibleArtists(
+            allArtistApplications,
+            statusFilter,
+            sort,
+          ),
           artworkCounts:
-            artworksRes.counts ?? computeArtworkCounts(artworksRes.data),
+            artworksRes.counts ?? computeArtworkCounts(allArtworks),
           artistCounts:
-            artistsRes.counts ?? computeArtistCounts(artistsRes.data),
+            artistsRes.counts ?? computeArtistCounts(allArtistApplications),
           lastUpdatedAt: new Date().toISOString(),
         });
       } catch (error) {
@@ -163,6 +224,10 @@ export const useModerationStore = create<ModerationState & ModerationActions>(
           set({ isLoading: false });
         }
       }
+    },
+
+    refreshModeration: async () => {
+      await get().initModeration(true);
     },
 
     fetchActiveTab: async () => {
@@ -244,18 +309,99 @@ export const useModerationStore = create<ModerationState & ModerationActions>(
     },
 
     setActiveTab: (tab) => {
-      set({ activeTab: tab, statusFilter: 'all', error: null });
-      void get().fetchActiveTab();
+      const nextStatus: ModerationStatusFilter = 'all';
+      const state = get();
+      const hasMore =
+        tab === 'paintings' ? state.artworksHasMore : state.artistsHasMore;
+
+      set({
+        activeTab: tab,
+        statusFilter: nextStatus,
+        error: null,
+        ...(tab === 'paintings'
+          ? {
+              artworks: deriveVisibleArtworks(
+                state.allArtworks,
+                nextStatus,
+                state.sort,
+              ),
+            }
+          : {
+              artistApplications: deriveVisibleArtists(
+                state.allArtistApplications,
+                nextStatus,
+                state.sort,
+              ),
+            }),
+      });
+
+      if (hasMore) {
+        void get().fetchActiveTab();
+      }
     },
 
     setStatusFilter: (status) => {
-      set({ statusFilter: status, error: null });
-      void get().fetchActiveTab();
+      const state = get();
+      const hasMore =
+        state.activeTab === 'paintings'
+          ? state.artworksHasMore
+          : state.artistsHasMore;
+
+      set({
+        statusFilter: status,
+        error: null,
+        ...(state.activeTab === 'paintings'
+          ? {
+              artworks: deriveVisibleArtworks(
+                state.allArtworks,
+                status,
+                state.sort,
+              ),
+            }
+          : {
+              artistApplications: deriveVisibleArtists(
+                state.allArtistApplications,
+                status,
+                state.sort,
+              ),
+            }),
+      });
+
+      if (hasMore) {
+        void get().fetchActiveTab();
+      }
     },
 
     setSort: (sort) => {
-      set({ sort, error: null });
-      void get().fetchActiveTab();
+      const state = get();
+      const hasMore =
+        state.activeTab === 'paintings'
+          ? state.artworksHasMore
+          : state.artistsHasMore;
+
+      set({
+        sort,
+        error: null,
+        ...(state.activeTab === 'paintings'
+          ? {
+              artworks: deriveVisibleArtworks(
+                state.allArtworks,
+                state.statusFilter,
+                sort,
+              ),
+            }
+          : {
+              artistApplications: deriveVisibleArtists(
+                state.allArtistApplications,
+                state.statusFilter,
+                sort,
+              ),
+            }),
+      });
+
+      if (hasMore) {
+        void get().fetchActiveTab();
+      }
     },
 
     approveOrRejectArtwork: async (id, status) => {
@@ -277,14 +423,23 @@ export const useModerationStore = create<ModerationState & ModerationActions>(
         const updatedArtwork = response.data;
 
         set((state) => {
-          const nextArtworks =
-            state.statusFilter === 'all'
+          const nextAllArtworks = state.allArtworks.map((item) =>
+            item.id === id ? updatedArtwork : item,
+          );
+          const nextArtworks = state.artworksHasMore
+            ? state.statusFilter === 'all'
               ? state.artworks.map((item) =>
                   item.id === id ? updatedArtwork : item,
                 )
-              : state.artworks.filter((item) => item.id !== id);
+              : state.artworks.filter((item) => item.id !== id)
+            : deriveVisibleArtworks(
+                nextAllArtworks,
+                state.statusFilter,
+                state.sort,
+              );
 
           return {
+            allArtworks: nextAllArtworks,
             artworks: nextArtworks,
             artworkCounts:
               response.counts ??
@@ -329,14 +484,23 @@ export const useModerationStore = create<ModerationState & ModerationActions>(
         const updatedArtist = response.data;
 
         set((state) => {
-          const nextArtists =
-            state.statusFilter === 'all'
+          const nextAllArtists = state.allArtistApplications.map((item) =>
+            item.id === id ? updatedArtist : item,
+          );
+          const nextArtists = state.artistsHasMore
+            ? state.statusFilter === 'all'
               ? state.artistApplications.map((item) =>
                   item.id === id ? updatedArtist : item,
                 )
-              : state.artistApplications.filter((item) => item.id !== id);
+              : state.artistApplications.filter((item) => item.id !== id)
+            : deriveVisibleArtists(
+                nextAllArtists,
+                state.statusFilter,
+                state.sort,
+              );
 
           return {
+            allArtistApplications: nextAllArtists,
             artistApplications: nextArtists,
             artistCounts:
               response.counts ??

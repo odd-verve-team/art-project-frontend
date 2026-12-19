@@ -23,7 +23,15 @@ export const ArtworkCard = ({ artwork }: { artwork: Artwork | ArtistArtworkMin }
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
 
   const isFavorite = favoriteArtworkIds.has(artwork.id);
-  const size = `${artwork.image_width} / ${artwork.image_height}`;
+  const width =
+    artwork.image_width ||
+    ('painting_width' in artwork ? artwork.painting_width : 0) ||
+    1;
+  const height =
+    artwork.image_height ||
+    ('painting_height' in artwork ? artwork.painting_height : 0) ||
+    1;
+  const size = `${width} / ${height}`;
   const authorName = getFullName(
     artwork.artist?.first_name,
     artwork.artist?.last_name,

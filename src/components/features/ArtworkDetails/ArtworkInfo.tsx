@@ -1,6 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { Artwork } from '@/types/artwork';
+import { getArtworkStatusMeta } from '@/utils/getArtworkStatusMeta';
+import { getMediumLabel } from '@/utils/formatArtworkLabels';
 import { getFullName } from '@/utils/getFullName';
 import EuroIcon from '@/assets/euro_icon.svg';
 
@@ -11,12 +13,22 @@ interface Props {
 
 export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const location = useLocation();
 
   const size = `${artwork.painting_width}x${artwork.painting_height} cm`;
   const price = Number(artwork.price).toLocaleString('de-DE');
   const isSold = artwork.status === 'sold';
+  const isOwnArtwork = Boolean(
+    user && artwork.artist?.id && Number(user.id) === artwork.artist.id,
+  );
+  const canPurchase = artwork.status === 'approved' && !isOwnArtwork;
+  const statusBadgeLabel = isSold
+    ? 'sold'
+    : isOwnArtwork
+      ? 'your artwork'
+      : getArtworkStatusMeta(artwork.status).label.toLowerCase();
 
   const specs = [
     {
@@ -29,7 +41,7 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
     },
     {
       label: 'medium',
-      value: artwork.medium,
+      value: getMediumLabel(artwork.medium).toLowerCase(),
       className: 'first-letter:uppercase',
     },
     {
@@ -131,15 +143,15 @@ export const ArtworkInfo = ({ artwork, className = '' }: Props) => {
             </span>
           </div>
 
-          {isSold ? (
+          {!canPurchase ? (
             <span
               className={`
                 border border-primary px-[24px] py-[10px]
-                text-[14px]/[24px] font-[500] tracking-[1px] uppercase text-muted
+                text-[14px]/[24px] font-[500] tracking-[1px] uppercase text-muted whitespace-nowrap
                 lg:py-[min(0.69vw,10px)] lg:px-[min(1.87vw,27px)] lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)]
               `}
             >
-              sold
+              {statusBadgeLabel}
             </span>
           ) : (
             <button

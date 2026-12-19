@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { artworksApi } from '@/services/api';
+import { formatSlashDate } from '@/utils/formatDate';
 import type { Artwork, ArtworkCategory } from '@/types/artwork';
 
 import ArrowIcon from '@/assets/social-arrow-icon.svg';
@@ -61,9 +62,7 @@ export const RecommendedArtworks = ({
 
   const renderCard = (artwork: Artwork) => {
     const { title, image_url: image, id, created_at } = artwork;
-    const date = created_at
-      ? new Date(created_at).toLocaleDateString('en-GB')
-      : 'xx/xx/xxxx';
+    const date = formatSlashDate(created_at) || 'xx/xx/xxxx';
 
     return (
       <div key={id} className="flex flex-col gap-[16px]">

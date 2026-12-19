@@ -83,8 +83,12 @@ export const LoginPage = () => {
         });
         setTokens(tokens, user);
         navigate(from, { replace: true });
-      } catch {
-        setError('Incorrect code, please try again');
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Incorrect code, please try again';
+        setError(message);
         setCode('');
       } finally {
         setIsLoading(false);

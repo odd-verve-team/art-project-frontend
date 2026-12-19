@@ -3,7 +3,7 @@ import type { InternalAxiosRequestConfig } from 'axios';
 
 import { useAuthStore } from '@/store/useAuthStore';
 
-import type { UserProfile } from '@/types/user';
+import type { UserDetail, UserProfile } from '@/types/user';
 import type { ArtistDetail, ArtistProfile } from '@/types/artist';
 import type {
   ArtistArtworkListItem,
@@ -37,7 +37,7 @@ import {
   addToQueue,
   processQueue,
 } from '@/utils/tokenQueue';
-import type { NotificationItem } from '@/types/notifications';
+import type { ContactUsRequest, NotificationItem } from '@/types/notifications';
 
 export interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -54,8 +54,36 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 65000,
 });
+
+const isAuthEndpoint = (url?: string): boolean => {
+  if (!url) return false;
+  return (
+    url.startsWith('/users/code/') ||
+    url.startsWith('/users/authenticate/') ||
+    url.startsWith('/users/refresh/')
+  );
+};
+
+const isPublicGetRequest = (config: RetryConfig): boolean => {
+  if (config.method?.toLowerCase() !== 'get' || !config.url) {
+    return false;
+  }
+
+  if (
+    config.url.startsWith('/artworks/') ||
+    config.url.startsWith('/health/')
+  ) {
+    return true;
+  }
+
+  return (
+    config.url.startsWith('/artists/') &&
+    !config.url.startsWith('/artists/profile/') &&
+    !config.url.startsWith('/artists/artworks/')
+  );
+};
 
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
@@ -79,7 +107,8 @@ api.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       originalRequest &&
-      !originalRequest._retry
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest.url)
     ) {
       if (getIsRefreshing()) {
         return new Promise<string>((resolve, reject) => {
@@ -101,6 +130,11 @@ api.interceptors.response.use(
 
       if (!refreshToken) {
         setIsRefreshing(false);
+        useAuthStore.getState().clearTokens();
+        if (isPublicGetRequest(originalRequest)) {
+          originalRequest.headers?.delete('Authorization');
+          return api(originalRequest);
+        }
         return Promise.reject(normalizeApiError(error));
       }
 
@@ -121,7 +155,10 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         useAuthStore.getState().clearTokens();
-        window.location.href = '/login';
+        if (isPublicGetRequest(originalRequest)) {
+          originalRequest.headers?.delete('Authorization');
+          return api(originalRequest);
+        }
         return Promise.reject(normalizeApiError(refreshError));
       } finally {
         setIsRefreshing(false);
@@ -146,6 +183,12 @@ export interface GetArtworksParams {
   limit?: number;
 }
 
+export const healthApi = {
+  ping: async (): Promise<void> => {
+    await api.get('/health/');
+  },
+};
+
 export const authApi = {
   sendCode: async (data: AuthCodeRequest): Promise<string> => {
     const response = await api.post('/users/code/', data);
@@ -154,6 +197,11 @@ export const authApi = {
 
   verifyCode: async (data: AuthVerifyRequest): Promise<AuthResponse> => {
     const response = await api.post('/users/authenticate/', data);
+    return response.data;
+  },
+
+  getMe: async (): Promise<UserDetail> => {
+    const response = await api.get('/users/me/');
     return response.data;
   },
 
@@ -204,6 +252,13 @@ export const artistsApi = {
     return response.data;
   },
 
+  markArtworkAsSold: async (id: number): Promise<Artwork> => {
+    const response = await api.patch<Artwork>(`/artists/artworks/${id}/`, {
+      status: 'sold',
+    });
+    return response.data;
+  },
+
   deleteArtwork: async (id: number): Promise<void> => {
     await api.delete(`/artists/artworks/${id}/`);
   },
@@ -225,8 +280,10 @@ export const artworksApi = {
     return response.data;
   },
 
-  search: async (text: string): Promise<Artwork[]> => {
-    const response = await api.get('/artworks/search/', { params: { text } });
+  search: async (text: string, limit?: number): Promise<Artwork[]> => {
+    const response = await api.get('/artworks/search/', {
+      params: { text, ...(limit ? { limit } : {}) },
+    });
     return response.data;
   },
 };
@@ -263,6 +320,14 @@ export const notificationsApi = {
 
   becomeArtist: async (): Promise<void> => {
     await api.post('/notifications/become-artist/');
+  },
+
+  deleteNotification: async (id: number): Promise<void> => {
+    await api.delete(`/notifications/${id}/`);
+  },
+
+  sendContactMessage: async (data: ContactUsRequest): Promise<void> => {
+    await api.post('/notifications/contact/', data);
   },
 };
 

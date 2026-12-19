@@ -38,18 +38,18 @@
   - `/profile` → role-aware redirect (`ProfileIndexRedirect`): `admin` lands on `/profile/admin`; `user` and `artist` land on `/profile/settings`.
   - `/profile/settings` *(roles: `user`, `artist`)* — Personal info, E.164 phone selector (`PhoneInputWithCode`), address, avatar upload (`FormData`), `isDirty` save gating, and validated artist application (`To become an artist` / `Application under review` / `Re-apply`). Renders artist bio/style/statement/categories/socials when `role === 'artist'`.
   - `/profile/favorites` *(roles: `user`, `artist`)* — Saved favorite artworks grid.
-  - `/profile/notifications` *(roles: `user`, `artist`)* — Order inquiries and moderation notifications.
-  - `/profile/arts` *(only `artist`)* — Uploaded artworks with status badges (`approved`, `pending`, `sold`, `rejected`).
-  - `/profile/arts/new` *(only `artist`)* — Multipart artwork upload form with image cropper and strict numeric bounds (`price` capped at `75 000 €`).
-  - `/profile/admin` *(only `admin`)* — Admin moderation workspace (`AdminModeration`) integrated inside `ProfileLayout`. Admins see only the `Admin` tab in `ProfileNavigation` (with mobile logout preserved) and cannot access collector/artist tabs.
+  - `/profile/notifications` *(roles: `user`, `artist`)* — Order inquiries and moderation notifications with optimistic delete (`DELETE /notifications/{id}/`).
+  - `/profile/arts` *(only `artist`)* — Uploaded artworks with status badges (`approved`, `pending`, `sold`, `rejected`), active slot counter (`arts X / Y` against `user?.artworks_limit ?? profile?.artworks_limit ?? 5`), `Mark as sold`, and inline `Delete` with cache sync.
+  - `/profile/arts/new` *(only `artist`)* — Multipart artwork upload form with viewport-constrained image cropper, slot-limit route guard, redirect to `/profile/arts` on success, and strict numeric bounds (`price` capped at `75 000 €`).
+  - `/profile/admin` *(only `admin`)* — Admin moderation workspace (`AdminModeration`) integrated inside `ProfileLayout` with in-memory filtering/sorting and a manual `Refresh` action. Admins see only the `Admin` tab in `ProfileNavigation` (with mobile logout preserved) and cannot access collector/artist tabs.
 - **Legacy Alias (`/admin`):** Redirects to `/profile/admin`. `ProtectedRoute` computes role-aware fallback redirects when `redirectTo` is omitted to prevent redirect loops.
 - **Fallback Route (`*`):** Renders `NotFoundPage` inside `MainLayout` (`hideFooter`) with a dark `Header` and no `PreFooter`/`Footer`.
 
 ### 4. API Layer, Token Refresh Queue & Session Sync
 
 - **`FormData` Handling (`api.ts`):** Request interceptor strips `application/json` when `config.data instanceof FormData` so the browser sets the multipart boundary.
-- **401 Refresh Queue (`tokenQueue.ts`):** Concurrent `401` responses wait in an in-memory queue while a single `POST /users/refresh/` executes, then replay with the new token (or clear session and redirect to `/login` on failure).
-- **Session Sync (`sessionSync.ts`):** Subscribes to `useAuthStore` at bootstrap. Hydrates `useProfileStore` (`/artists/profile/` or `/users/profile/` by role) and `useFavoritesStore` (skipped for `admin`) on login; resets all user stores including `useModerationStore` on logout.
+- **401 Refresh Queue & Cold-Start Resilience (`api.ts`, `tokenQueue.ts`, `Loader.tsx`):** `axios` uses a `65s` timeout for Render free-tier wake-ups, fires a silent `GET /health/` ping on bootstrap in live mode, and shows a delayed wake-up hint after `5s`. Concurrent `401` responses wait in an in-memory queue while a single `POST /users/refresh/` executes; if refresh fails, auth tokens clear and public `GET` requests retry once without `Authorization` instead of forcing a redirect to `/login`.
+- **Session Sync & Storage Migration (`useAuthStore.ts`, `sessionSync.ts`):** Persisted auth state uses `version: 2` with `migrateAuthState` (clearing legacy `mock-*` tokens and non-numeric IDs). On bootstrap (and when entering `/profile` with `application_status === 'pending'`), `syncCurrentUser()` calls `GET /users/me/` to hydrate live `role`, `application_status`, and `artworks_limit` (defaulting to `5`). `useFavoritesStore` tracks `hasLoaded` to avoid redundant tab fetches.
 - **API Error Visibility:** `ProfileLayout`, `GalleryPage`, `ArtworkPage`, `ArtistProfilePage`, `SearchPage`, `FeaturedArtworks`, `ProfileFavorites`, and `ProfileNotifications` all surface normalized API errors via `ErrorMessage` with retry controls instead of silently rendering empty states or crashing.
 
 ### 5. Gallery Data Flow, Search, Purchase Inquiry & Optimistic Favorites
@@ -57,7 +57,7 @@
 - **Gallery (`useArtworkStore` + `useGalleryFetch`):** Holds separated loading/error slices (`isGalleryLoading`/`galleryError`, `isFeaturedLoading`/`featuredError`, `isDetailLoading`/`detailError`), active `filters`, and `sort`. `formatGalleryParams` serializes filter arrays into query strings. `useGalleryFetch` caches loaded items across route transitions and appends pages via `"See More"`; `fetchArtworkById` always resolves full `ArtworkDetail` with author metadata.
 - **Masonry Grid (`ArtworkGrid`):** Balances 2 columns (`< 1024px`) or 3 columns (`>= 1024px`) by cumulative aspect ratio (`image_height / image_width`) while preserving server sort order. Hover overlays on `ArtworkCard` stay hidden and non-interactive (`pointer-events-none`) on touch/mobile viewports so taps navigate directly to `/gallery/:id`.
 - **Purchase Inquiry (`ArtworkOrderForm`):** Displays a read-only preview of the buyer's profile contacts from `useProfileStore` (with a link to `/profile/settings`), provides an optional `message` note field for authenticated buyers, and submits `{ artwork: id, message?: string }` to `POST /notifications/buy-artwork/`.
-- **Debounced Search (`SearchPage`):** Uses `useDebounce(trimmedQuery, 300)` against `GET /artworks/search/?text=`. Tracks `isSearchPending` (`isSearching || trimmedQuery !== debouncedQuery`) to prevent empty-state flashes and falls back to `galleryArtworks` when cleared.
+- **Debounced Search (`SearchPage`):** Uses `useDebounce(trimmedQuery, 300)` against `GET /artworks/search/?text=&limit=24`. Tracks `isSearchPending` (`isSearching || trimmedQuery !== debouncedQuery`) to prevent empty-state flashes, caps the `SearchBar` dropdown to 4 items while rendering up to 24 results in the grid, and falls back to `galleryArtworks` when cleared.
 - **Optimistic Favorites (`useFavoritesStore`):** Toggles `favoriteArtworkIds: Set<number>` immediately in UI and rolls back if `POST/DELETE /favorites/` fails.
 
 ### 6. Responsive Design, Accessibility & Animations
@@ -137,18 +137,18 @@ Frontend `moderationApi` (`src/services/api.ts`) uses the `/moderation/` prefix 
   - `/profile` → рольовий редірект (`ProfileIndexRedirect`): `admin` потрапляє на `/profile/admin`, а `user` та `artist` — на `/profile/settings`.
   - `/profile/settings` *(ролі: `user`, `artist`)* — Особисті дані, селектор коду країни E.164 (`PhoneInputWithCode`), адреса, завантаження аватара (`FormData`), блокування `"Save"` за `!isDirty || isSaved` та валідована подача заявки художника (`To become an artist` / `Application under review` / `Re-apply`). Для ролі `artist` відкриває поля `bio`, `style`, `statement`, категорії та соцмережі.
   - `/profile/favorites` *(ролі: `user`, `artist`)* — Сітка збережених улюблених картин.
-  - `/profile/notifications` *(ролі: `user`, `artist`)* — Сповіщення про замовлення та модерацію.
-  - `/profile/arts` *(тільки `artist`)* — Власні картини зі статусами (`approved`, `pending`, `sold`, `rejected`).
-  - `/profile/arts/new` *(тільки `artist`)* — Форма публікації нової картини з кадруванням та суворими числовими межами (`price <= 75 000 €`).
-  - `/profile/admin` *(тільки `admin`)* — Панель модерації (`AdminModeration`) всередині `ProfileLayout`. Адмін бачить у `ProfileNavigation` лише вкладку `Admin` (зі збереженням мобільного виходу) і не має доступу до вкладок покупця/художника.
+  - `/profile/notifications` *(ролі: `user`, `artist`)* — Сповіщення про замовлення та модерацію з оптимістичним видаленням (`DELETE /notifications/{id}/`).
+  - `/profile/arts` *(тільки `artist`)* — Власні картини зі статусами (`approved`, `pending`, `sold`, `rejected`), реальним лічильником слотів (`arts X / Y` відносно `user?.artworks_limit ?? profile?.artworks_limit ?? 5`), кнопкою `Mark as sold` та inline-видаленням із синхронізацією кешу.
+  - `/profile/arts/new` *(тільки `artist`)* — Форма публікації нової картини з адаптивним кадруванням, захистом маршруту при досягненні ліміту, редіректом на `/profile/arts` після завантаження та суворими числовими межами (`price <= 75 000 €`).
+  - `/profile/admin` *(тільки `admin`)* — Панель модерації (`AdminModeration`) всередині `ProfileLayout` із фільтрацією/сортуванням у пам'яті та кнопкою ручного оновлення `Refresh`. Адмін бачить у `ProfileNavigation` лише вкладку `Admin` (зі збереженням мобільного виходу) і не має доступу до вкладок покупця/художника.
 - **Аліас (`/admin`):** Редіректить на `/profile/admin`. `ProtectedRoute` обчислює дефолтний маршрут редіректу динамічно за роллю, щоб уникнути циклів перенаправлень.
 - **Fallback-маршрут (`*`):** Рендерить `NotFoundPage` у `MainLayout` (`hideFooter`) із темним `Header` без блоків `PreFooter`/`Footer`.
 
 ### 4. Мережевий шар, черга оновлення токенів та синхронізація сесії
 
 - **Підтримка `FormData` (`api.ts`):** Request-інтерцептор прибирає `application/json` для `FormData`, дозволяючи браузеру виставити multipart boundary.
-- **Черга 401 (`tokenQueue.ts`):** Паралельні запити, що отримали `401`, стають у чергу під час виконання одного `POST /users/refresh/`, після чого повторюються з новим токеном (або очищують сесію з редіректом на `/login`).
-- **Синхронізація сторів (`sessionSync.ts`):** Підписується на `useAuthStore` при старті застосунку. При вході завантажує `useProfileStore` (`/artists/profile/` або `/users/profile/` за роллю) та `useFavoritesStore` (пропускається для `admin`); при виході очищає всі користувацькі стори, включно з `useModerationStore`.
+- **Черга 401 і стійкість до cold start (`api.ts`, `tokenQueue.ts`, `Loader.tsx`):** `axios` має таймаут `65s` під пробудження Render free tier, виконує фоновий `GET /health/` пінг при старті в live-режимі та показує підказку в `Loader` через `5s`. Паралельні `401` стають у чергу під один `POST /users/refresh/`; при невдалому refresh токени очищаються, а публічні `GET` повторюються без `Authorization` замість примусового редіректу на `/login`.
+- **Синхронізація сторів і міграція (`useAuthStore.ts`, `sessionSync.ts`):** Збережена сесія використовує `version: 2` з `migrateAuthState` (очищення старих `mock-*` токенів і нечислових ID). При старті (і при вході в `/profile` зі статусом `pending`) `syncCurrentUser()` викликає `GET /users/me/` для оновлення `role`, `application_status` і `artworks_limit` (дефолт `5`). `useFavoritesStore` відстежує `hasLoaded`, щоб уникати зайвих запитів при перемиканні вкладок.
 - **Видимість помилок API:** `ProfileLayout`, `GalleryPage`, `ArtworkPage`, `ArtistProfilePage`, `SearchPage`, `FeaturedArtworks`, `ProfileFavorites` та `ProfileNotifications` відображають нормалізовані помилки через `ErrorMessage` із кнопкою повторної спроби замість порожніх станів або падінь.
 
 ### 5. Логіка галереї, пошуку, запиту на купівлю та оптимістичних лайків
@@ -156,7 +156,7 @@ Frontend `moderationApi` (`src/services/api.ts`) uses the `/moderation/` prefix 
 - **Галерея (`useArtworkStore` + `useGalleryFetch`):** Розділені прапорці завантаження/помилок (`isGalleryLoading`/`galleryError`, `isFeaturedLoading`/`featuredError`, `isDetailLoading`/`detailError`), активні `filters` та `sort`. `formatGalleryParams` формує query-параметри; `useGalleryFetch` кешує завантажені роботи між переходами та довантажує сторінки кнопкою `"See More"`; `fetchArtworkById` завжди підвантажує повний `ArtworkDetail`.
 - **Masonry-сітка (`ArtworkGrid`):** Балансує 2 колонки (`< 1024px`) або 3 колонки (`>= 1024px`) за сумою пропорцій (`image_height / image_width`), не змінюючи порядок сортування від сервера. На мобільних і touch-екранах hover-оверлей `ArtworkCard` залишається неактивним (`pointer-events-none`), щоб тап по картці завжди відкривав `/gallery/:id`.
 - **Запит на купівлю (`ArtworkOrderForm`):** Показує read-only прев'ю контактів профілю з `useProfileStore` (із посиланням на `/profile/settings`), надає необов'язкове поле `message` для авторизованих покупців та надсилає `{ artwork: id, message?: string }` на `POST /notifications/buy-artwork/`.
-- **Пошук (`SearchPage`):** Використовує `useDebounce(trimmedQuery, 300)` для `GET /artworks/search/?text=`. Прапорець `isSearchPending` (`isSearching || trimmedQuery !== debouncedQuery`) блокує миготіння порожнього стану, а очищення інпуту миттєво повертає `galleryArtworks`.
+- **Пошук (`SearchPage`):** Використовує `useDebounce(trimmedQuery, 300)` для `GET /artworks/search/?text=&limit=24`. Прапорець `isSearchPending` (`isSearching || trimmedQuery !== debouncedQuery`) блокує миготіння порожнього стану, випадаючий список `SearchBar` обмежено 4 пунктами, а сітка `ArtworkGrid` показує до 24 результатів; очищення інпуту миттєво повертає `galleryArtworks`.
 - **Оптимістичні лайки (`useFavoritesStore`):** Миттєво оновлює `favoriteArtworkIds: Set<number>` в UI та автоматично відкочує зміни при помилці `POST/DELETE /favorites/`.
 
 ### 6. Адаптивний дизайн, доступність та анімації

@@ -303,7 +303,9 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
                   role="alert"
                   className="text-[12px] text-red-500 font-[400] text-center"
                 >
-                  {`${errorMessage}.`}
+                  {errorMessage.endsWith('.')
+                    ? errorMessage
+                    : `${errorMessage}.`}
                 </p>
               )}
             </div>
