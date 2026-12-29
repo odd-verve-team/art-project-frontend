@@ -85,9 +85,10 @@ export const RecommendedArtworks = ({
 
           <div className="flex justify-between items-start">
             <span
+              title={title}
               className={`
                 text-primary text-[16px]/[24px] lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)] font-[500] 
-                tracking-[1px] uppercase pr-[8px] 
+                tracking-[1px] uppercase pr-[8px] line-clamp-1
                 transition-colors duration-300 group-hover:text-primary/70
               `}
             >
@@ -108,6 +109,44 @@ export const RecommendedArtworks = ({
     );
   };
 
+  const renderExploreCard = () => (
+    <div className="flex flex-col gap-[16px]">
+      <div
+        aria-hidden="true"
+        className="invisible select-none text-[16px] lg:text-[min(1.11vw,16px)] font-[300]"
+      >
+        00/00/0000
+      </div>
+
+      <div className="flex flex-col gap-[16px]">
+        <div className="w-full aspect-[4/5] flex items-center justify-center p-[16px] text-center">
+          <Link
+            to="/gallery"
+            className={`
+              inline-block text-primary text-[14px]/[20px]
+              lg:text-[min(1.11vw,16px)] lg:leading-[min(1.52vw,22px)]
+              font-[500] tracking-[1px] uppercase
+              transition-[scale,color] duration-500 ease-in-out
+              hover:scale-105 hover:text-primary/70
+            `}
+          >
+            Explore Gallery
+          </Link>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className={`
+            invisible select-none text-[16px]/[24px]
+            lg:text-[min(1.11vw,16px)] lg:leading-[min(1.66vw,24px)] font-[500]
+          `}
+        >
+          &nbsp;
+        </div>
+      </div>
+    </div>
+  );
+
   let content;
 
   if (isLoading) {
@@ -118,7 +157,7 @@ export const RecommendedArtworks = ({
     );
   } else if (error) {
     content = (
-      <div className="h-full flex items-center justify-center pt-[26px] lg:pt-0">
+      <div className="h-full flex items-center justify-center px-[16px] pt-[26px] lg:pt-0">
         <p className="text-primary text-[14px] uppercase font-[600] tracking-[1px]">
           {error}
         </p>
@@ -126,27 +165,49 @@ export const RecommendedArtworks = ({
     );
   } else if (artworks.length === 0) {
     content = (
-      <div className="h-full flex items-center justify-center text-center py-[26px] lg:py-0">
+      <div className="h-full flex flex-col items-center justify-center gap-[16px] text-center px-[16px] py-[26px] md:py-[40px] lg:py-0">
         <p className="text-primary text-[14px] lg:text-[16px] uppercase font-[600] tracking-[1px]">
           No similar artworks found
         </p>
+        <Link
+          to="/gallery"
+          className={`
+            border border-primary px-[20px] py-[10px]
+            text-[12px]/[18px] font-[500] uppercase tracking-[1px] text-primary
+            transition-colors duration-300 hover:bg-primary hover:text-background
+          `}
+        >
+          Explore Gallery
+        </Link>
       </div>
     );
   } else {
+    const mobileArtworks = artworks.slice(0, 2);
+    const showDesktopExploreCard = artworks.length === 1 || artworks.length === 3;
+    const hasTwoDesktopRows =
+      artworks.length + (showDesktopExploreCard ? 1 : 0) > 2;
+
     const mobileView = (
-      <div 
+      <div
         className={`
-          grid grid-cols-2 gap-[16px] 
-          max-w-[400px] mx-auto pt-[12px] pb-[38px]
+          grid grid-cols-2 gap-[16px] md:gap-[24px]
+          max-w-[400px] md:max-w-[540px] mx-auto
+          px-[12px] md:px-[24px] pt-[12px] pb-[38px] md:py-[28px]
         `}
       >
-        {artworks.map(renderCard)}
+        {mobileArtworks.map(renderCard)}
+        {mobileArtworks.length === 1 && renderExploreCard()}
       </div>
     );
 
     const desktopView = (
-      <div className="relative h-full flex flex-col justify-start py-[24px] lg:py-[min(1.66vw,24px)]">
-        {artworks.length > 2 && (
+      <div
+        className={`
+          relative h-full flex flex-col py-[24px] lg:py-[min(1.66vw,24px)]
+          ${hasTwoDesktopRows ? 'justify-start' : 'justify-center'}
+        `}
+      >
+        {hasTwoDesktopRows && (
           <div
             className={`
               absolute top-0 bottom-0 left-[calc(50%-0.5px)]
@@ -162,6 +223,7 @@ export const RecommendedArtworks = ({
           `}
         >
           {artworks.map(renderCard)}
+          {showDesktopExploreCard && renderExploreCard()}
         </div>
       </div>
     );

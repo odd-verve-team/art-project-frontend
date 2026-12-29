@@ -87,7 +87,7 @@ export const ProfileNavigation = () => {
     <div
       ref={menuRef}
       className={`
-        relative w-full mb-[16px] z-[100]
+        relative w-full mb-[16px] z-40
         lg:mb-[48px]
       `}
     >

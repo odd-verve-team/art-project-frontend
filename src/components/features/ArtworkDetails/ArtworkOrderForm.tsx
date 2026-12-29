@@ -1,11 +1,11 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 
 import { notificationsApi } from '@/services/api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
-import { getFullName } from '@/utils/getFullName';
+import { getFullName, parseFullName } from '@/utils/getFullName';
 import { cn } from '@/utils/cn';
 
 import type { Artwork } from '@/types/artwork';
@@ -16,6 +16,13 @@ const LABEL_CLASS =
 
 const VALUE_CLASS =
   'text-[12px]/[18px] font-[500] uppercase tracking-[0.5px] text-right break-words';
+
+const NAME_INPUT_CLASS = `
+  w-full max-w-[240px] bg-transparent outline-none
+  text-primary text-[12px]/[18px] font-[500] uppercase tracking-[0.5px] text-right
+  placeholder:text-muted placeholder:opacity-100 placeholder:uppercase placeholder:tracking-[0.5px]
+  disabled:opacity-50
+`;
 
 const TEXTAREA_CLASS = `
   w-full min-h-[76px] p-[10px_12px] bg-transparent border border-primary/40
@@ -35,9 +42,16 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const profile = useProfileStore((state) => state.profile);
+  const isProfileLoading = useProfileStore((state) => state.isLoading);
+  const updateProfile = useProfileStore((state) => state.updateProfile);
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  const [fullNameInput, setFullNameInput] = useState('');
+  const [isNameEdited, setIsNameEdited] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,7 +60,13 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
 
   const { id, title, image_url: image } = artwork;
 
-  const fullName = getFullName(profile?.first_name, profile?.last_name);
+  const savedFullName = getFullName(profile?.first_name, profile?.last_name, '');
+  const hasSavedFullName = Boolean(
+    profile?.first_name?.trim() && profile?.last_name?.trim(),
+  );
+  const displayedNameInput = isNameEdited ? fullNameInput : savedFullName;
+  const isWaitingForProfile = isProfileLoading && !profile;
+
   const email = profile?.email || user?.email || '';
   const phone = profile?.phone_number || '';
   const cityCountry = [profile?.address?.city, profile?.address?.country]
@@ -54,10 +74,9 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
     .join(', ');
 
   const profilePreviewRows = [
-    { label: 'full name', value: fullName },
-    { label: 'email', value: email },
-    { label: 'phone', value: phone },
-    { label: 'location', value: cityCountry },
+    { label: 'email', value: email, linkToSettingsIfEmpty: false },
+    { label: 'phone', value: phone, linkToSettingsIfEmpty: true },
+    { label: 'location', value: cityCountry, linkToSettingsIfEmpty: true },
   ];
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -70,14 +89,37 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
       return;
     }
 
+    if (isWaitingForProfile) {
+      return;
+    }
+
+    let parsedName: { first_name: string; last_name: string } | null = null;
+    if (!hasSavedFullName) {
+      parsedName = parseFullName(displayedNameInput);
+      if (!parsedName) {
+        setNameError(
+          !displayedNameInput.trim()
+            ? 'Full name is required'
+            : 'Enter both first and last name',
+        );
+        nameInputRef.current?.focus();
+        return;
+      }
+      setNameError(null);
+    }
+
     setIsSubmitting(true);
     setIsSuccess(false);
     setErrorMessage(null);
 
     try {
+      if (!hasSavedFullName && parsedName) {
+        await updateProfile(parsedName);
+      }
       await notificationsApi.buyArtwork(id, message);
       setIsSuccess(true);
       setMessage('');
+      setIsNameEdited(false);
     } catch (error) {
       const message =
         error instanceof Error
@@ -136,6 +178,7 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
       >
         <form
           onSubmit={handleSubmit}
+          noValidate
           className={`
             flex flex-col gap-[36px]
             lg:flex-row lg:justify-between lg:gap-[64px]
@@ -155,20 +198,92 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
                   </span>
 
                   <div className="flex flex-col border-t border-primary/20">
+                    <div className="py-[10px] border-b border-primary/20">
+                      <div className="flex items-baseline justify-between gap-[16px]">
+                        {hasSavedFullName || isWaitingForProfile ? (
+                          <>
+                            <span className={LABEL_CLASS}>full name</span>
+                            <span
+                              className={cn(
+                                VALUE_CLASS,
+                                hasSavedFullName ? 'text-primary' : 'text-muted',
+                              )}
+                            >
+                              {hasSavedFullName ? savedFullName : 'Loading...'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <label
+                              htmlFor="order-buyer-full-name"
+                              className={LABEL_CLASS}
+                            >
+                              full name
+                            </label>
+                            <input
+                              ref={nameInputRef}
+                              id="order-buyer-full-name"
+                              name="full_name"
+                              type="text"
+                              autoComplete="name"
+                              maxLength={150}
+                              required
+                              value={displayedNameInput}
+                              onChange={(e) => {
+                                setFullNameInput(e.target.value);
+                                setIsNameEdited(true);
+                                if (nameError) setNameError(null);
+                              }}
+                              placeholder="NAME SURNAME"
+                              disabled={isSubmitting || isSuccess}
+                              aria-invalid={Boolean(nameError)}
+                              aria-describedby={
+                                nameError
+                                  ? 'order-buyer-full-name-error'
+                                  : undefined
+                              }
+                              className={NAME_INPUT_CLASS}
+                            />
+                          </>
+                        )}
+                      </div>
+
+                      {nameError && (
+                        <p
+                          id="order-buyer-full-name-error"
+                          role="alert"
+                          className="mt-[4px] text-red-500 text-[10px]/[14px] font-[500] uppercase tracking-[0.5px] text-right"
+                        >
+                          {nameError}
+                        </p>
+                      )}
+                    </div>
+
                     {profilePreviewRows.map((row) => (
                       <div
                         key={row.label}
                         className="flex items-baseline justify-between gap-[16px] py-[10px] border-b border-primary/20"
                       >
                         <span className={LABEL_CLASS}>{row.label}</span>
-                        <span
-                          className={cn(
-                            VALUE_CLASS,
-                            row.value ? 'text-primary' : 'text-muted',
-                          )}
-                        >
-                          {row.value || 'Not specified'}
-                        </span>
+                        {row.value ? (
+                          <span className={cn(VALUE_CLASS, 'text-primary')}>
+                            {row.value}
+                          </span>
+                        ) : row.linkToSettingsIfEmpty ? (
+                          <Link
+                            to="/profile/settings"
+                            className={cn(
+                              VALUE_CLASS,
+                              'text-muted transition-colors duration-300 hover:text-primary',
+                            )}
+                          >
+                            Not specified
+                          </Link>
+                        ) : (
+                          <span className={cn(VALUE_CLASS, 'text-muted')}>
+                            Not specified
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -257,7 +372,7 @@ export const ArtworkOrderForm = ({ artwork, className = '' }: Props) => {
               {isAuthenticated ? (
                 <button
                   type="submit"
-                  disabled={isSubmitting || isSuccess}
+                  disabled={isSubmitting || isSuccess || isWaitingForProfile}
                   className={`
                     w-full py-[10px] bg-primary text-background 
                     text-[16px] font-[500] uppercase tracking-[1px]

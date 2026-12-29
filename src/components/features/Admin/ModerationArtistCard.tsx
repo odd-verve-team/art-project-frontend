@@ -67,8 +67,11 @@ export const ModerationArtistCard = ({
   const statusMeta = getModerationStatusMeta(artist.application_status);
   const isPending = artist.application_status === 'pending';
 
-  const fullName =
-    getFullName(artist.first_name, artist.last_name) || 'Unnamed Applicant';
+  const fullName = getFullName(
+    artist.first_name,
+    artist.last_name,
+    'Unnamed Applicant',
+  );
 
   const location = [artist.address?.city, artist.address?.country]
     .filter(Boolean)
