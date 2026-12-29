@@ -103,7 +103,8 @@ export const ArtistProfilePage = () => {
       <div
         className={`
           border-b-[1px] border-primary -mx-global px-global
-          mt-[65px] mb-[0px]
+          mt-[20px] mb-[0px]
+          md:mt-[48px]
           lg:mt-[80px] lg:mb-[0px]
         `}
       >
@@ -111,14 +112,16 @@ export const ArtistProfilePage = () => {
           <BackButton
             className={`
               hidden md:flex absolute
-              left-0 w-[16px] h-[16px] -top-[24px]
-              lg:w-[24px] lg:h-[24px] lg:-top-[32px]
+              left-0 top-1/2 -translate-y-1/2
+              w-[16px] h-[16px]
+              lg:w-[24px] lg:h-[24px]
             `}
           />
           <h2
             className={`
-              font-[500] text-[52px] text-center uppercase
-              lg:text-[min(6.25vw,90px)] lg:leading-[min(6.94vw,100px)]
+              font-[500] text-[52px]/[60px] uppercase
+              md:text-center md:px-[28px]
+              lg:px-[44px] lg:text-[min(6.25vw,90px)] lg:leading-[min(6.94vw,100px)]
             `}
           >
             {fullName}

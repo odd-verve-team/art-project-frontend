@@ -10,7 +10,7 @@ import {
 import ArrowIcon from '@/assets/social-arrow-icon.svg';
 
 const LINK_CLASS = `block leading-none w-fit ${FOOTER_HOVER}`;
-const SOCIAL_LINK_CLASS = `flex items-center gap-[8px] w-fit ${FOOTER_HOVER}`;
+const SOCIAL_LINK_CLASS = `flex items-center gap-[8px] leading-none w-fit ${FOOTER_HOVER}`;
 
 export const FooterNavigation = () => {
   return (
